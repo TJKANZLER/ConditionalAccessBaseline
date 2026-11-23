@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.0 — 2026-11-23
+
+- Added CA013 and `MSP-CA-Include-Travellers`: travellers leave CA011 but stay limited to the allowed countries plus a tenant-owned `SHOOTHILL-CA-Travel-Countries-Operator-Defined` location, instead of losing country restriction entirely. `MSP-CA-Exclude-CountryRestriction` stays as the full bypass for both.
+- Added CA601 and `MSP-CA-Include-ResourceAccounts` for Teams Rooms and other device-bound accounts. They are excluded wherever temporary MFA exceptions are (CA002, CA010–CA012, CA014, CA400–CA402) and blocked outside trusted locations, so they no longer have to borrow the temporary MFA-exception group.
+- Added CA014 to Package 02: MFA every time for Microsoft Intune Enrollment, excluding registration and enrollment accounts.
+- Added optional Package 06 with CA203 and `MSP-CA-Allow-GuestAllApps`, confining ordinary guests to Office 365 plus invitation redemption.
+- Added the travel-country CIPP companion file; its name contains `ALLOWED COUNTRIES` because CIPP's importer only reads named-location files with that text.
+- Replaced the stale Package 06 country-restriction section in the policy guide (removed in 3.7.0) with the travel and resource-account guidance.
+- Expanded the suite to 39 Report-only policies, 23 supporting groups and six packages, with validator checks for traveller scope, resource-account parity, CA014's every-time control and CA203's guest scope.
+
 ## 3.8.0 — 2026-08-27
 
 - Corrected CA012's 24-hour sign-in frequency to the Graph-valid equivalent of one day.

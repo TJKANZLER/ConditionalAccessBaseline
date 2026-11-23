@@ -4,8 +4,8 @@
         @{
             Name = 'SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1'
             PromotionTrack = 'Standard'
-            Purpose = 'Universal identity, registration, authentication-flow, internal/guest session, trusted-location, and allowed-country controls for every managed Entra ID P1 tenant.'
-            ReadinessGate = 'Emergency access, MFA registration, TAP onboarding, legacy-auth/device-code/authentication-transfer inventory, trusted IP locations, allowed countries and travel handling, 14-day trusted and 24-hour untrusted internal session impact, user service-account migration inventory, representative B2B collaboration, and every admin/registration/service-account egress are complete.'
+            Purpose = 'Universal identity, registration, authentication-flow, internal/guest session, trusted-location, allowed-country, travel, and resource-account controls for every managed Entra ID P1 tenant.'
+            ReadinessGate = 'Emergency access, MFA registration, TAP onboarding, legacy-auth/device-code/authentication-transfer inventory, trusted IP locations, allowed countries, the travel-countries location (holding only the home country when no trip is active) and travel process, resource-account inventory (Teams Rooms and similar devices on trusted egress only), 14-day trusted and 24-hour untrusted internal session impact, user service-account migration inventory, representative B2B collaboration, and every admin/registration/service-account egress are complete.'
             Policies = @(
                 'MSP-CA001-Global-Block-LegacyAuthentication'
                 'MSP-CA002-Global-Require-MFA'
@@ -19,16 +19,18 @@
                 'MSP-CA009-Registration-Block-Outside-TrustedLocations'
                 'MSP-CA010-InternalUsers-TrustedLocation-Session-Hardening'
                 'MSP-CA011-Global-Block-Outside-AllowedCountries'
+                'MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries'
                 'MSP-CA012-InternalUsers-UntrustedLocation-Session-Hardening'
                 'MSP-CA103-Admins-Block-Outside-TrustedLocations'
                 'MSP-CA600-MFAExceptionAccounts-Block-Outside-TrustedLocations'
+                'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations'
             )
         }
         @{
             Name = 'SHOOTHILL-CA-02-Privileged-Endpoint-and-App-Protection'
             PromotionTrack = 'Standard'
-            Purpose = 'Built-in and explicitly declared privileged/high-value-user, supported-platform, Intune MAM/compliance, unmanaged-browser, and Windows token controls.'
-            ReadinessGate = 'The privileged-user and high-value-user include groups are reviewed; both populations have phishing-resistant methods; admins have compliant devices on every supported platform; high-value users have compliant browser devices; every targeted Intune platform, protected resource, MAM flow, managed-mobile assignment, and supported client is verified.'
+            Purpose = 'Built-in and explicitly declared privileged/high-value-user, supported-platform, Intune MAM/compliance, unmanaged-browser, Windows token, and Intune enrollment re-authentication controls.'
+            ReadinessGate = 'The privileged-user and high-value-user include groups are reviewed; both populations have phishing-resistant methods; admins have compliant devices on every supported platform; high-value users have compliant browser devices; every targeted Intune platform, protected resource, MAM flow, managed-mobile assignment, and supported client is verified; the Microsoft Intune Enrollment service principal exists and Autopilot, bulk-enrollment and provisioning-package flows are tested against the every-time MFA prompt.'
             Policies = @(
                 'MSP-CA100-Admins-Require-PhishingResistantMFA'
                 'MSP-CA101-Admins-Session-Hardening'
@@ -44,6 +46,7 @@
                 'MSP-CA305-Managed-Android-Require-CompliantDevice'
                 'MSP-CA306-Linux-Require-CompliantDevice'
                 'MSP-CA307-Windows-Require-TokenProtection'
+                'MSP-CA014-Global-IntuneEnrollment-Require-MFA-EveryTime'
             )
         }
         @{
@@ -74,6 +77,15 @@
             Policies = @(
                 'MSP-CA309-M365-Browser-Monitor-With-DefenderAppControl'
                 'MSP-CA402-InsiderRisk-Elevated-Block'
+            )
+        }
+        @{
+            Name = 'SHOOTHILL-CA-06-Restricted-Guest-Access'
+            PromotionTrack = 'Standard'
+            Purpose = 'Optional confinement of ordinary B2B guests to Office 365 collaboration, for tenants that share nothing with guests outside Office 365.'
+            ReadinessGate = 'Report-only sign-in logs show no legitimate guest use of non-Office 365 resources (Power BI, line-of-business, Azure, third-party SSO); guest invitation redemption and MFA registration still succeed; approved exceptions are in MSP-CA-Allow-GuestAllApps with an owner and expiry.'
+            Policies = @(
+                'MSP-CA203-Guests-Block-NonOffice365-Apps'
             )
         }
     )

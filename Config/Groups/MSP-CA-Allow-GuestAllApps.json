@@ -1,0 +1,12 @@
+{
+  "id": "10000000-0000-4000-8000-000000000024",
+  "organizationId": "%OrganizationId%",
+  "description": "Explicitly approved B2B guests allowed beyond Office 365 when CA203 is adopted. Keep empty by default.",
+  "displayName": "MSP-CA-Allow-GuestAllApps",
+  "groupTypes": [],
+  "mail": null,
+  "mailEnabled": false,
+  "mailNickname": "mspca-allowguestallapps",
+  "securityEnabled": true,
+  "visibility": null
+}

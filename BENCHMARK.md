@@ -19,7 +19,7 @@ The comparison is architectural, not a claim that every policy from every projec
 | Deployment structure | Five non-overlapping standard packages, with country restriction staged Report-only inside Core until its readiness gate passes | Alex provides multiple P1/P2 policy-set variants | Strong for a standardized MSP service with geographic protection present by default but safely staged |
 | Policy safety | Every policy is Report-only; emergency access, directory sync, GDAP, registration, and enrollment dependencies are checked | Microsoft provides broader governance guidance and What If/workbook tooling | Strong static safety; tenant-side evidence remains an operator responsibility |
 | Determinism | One generator produces every policy, group, and migration mapping; CI rejects drift | Peer repositories primarily contain exported artifacts or broad script collections | Strong |
-| Policy breadth | 35 production policies covering P1, Intune, P2, workload, Defender, Purview, high-value identities, location-aware internal sessions, and Core country restriction | Kenneth has 49 CA policies; Alex has a 59-policy library; Aollivierre includes 44 CA policies plus supporting Intune/location artifacts | Intentionally smaller, with tenant-specific country values kept outside the portable policy payload |
+| Policy breadth | 39 production policies covering P1, Intune, P2, workload, Defender, Purview, high-value identities, location-aware internal sessions, Core country and travel restriction, resource accounts, and optional guest confinement | Kenneth has 49 CA policies; Alex has a 59-policy library; Aollivierre includes 44 CA policies plus supporting Intune/location artifacts | Intentionally smaller, with tenant-specific country values kept outside the portable policy payload |
 | Supporting configuration | Groups are included; prerequisites and readiness gates are documented | Aollivierre includes authentication strengths, filters, named locations, Terms of Use, MAM, and compliance artifacts | Weaker breadth; some dependencies remain outside this repository |
 | Direct automation | Relies on CIPP Standards and CIPP drift management | Alex can deploy/update/remove policies and named locations directly; Aollivierre includes sign-in analysis tooling; Microsoft includes DSC, Terraform, and workbooks | Weaker by design, but CIPP-specific rather than tool-agnostic |
 | Reporting and testing | Static validator, acceptance test matrix, and promotion runbook | Microsoft workbooks and Aollivierre sign-in-log analysis provide richer live evidence | Structured and repeatable, but no automated tenant-side What If or report-only analytics |
@@ -64,7 +64,7 @@ The comparison is architectural, not a claim that every policy from every projec
 
 The highest-value remaining work is tenant-side assurance rather than adding more generic policies:
 
-1. automate a post-deployment inventory that proves all 35 policies exist in Report-only with resolved group and location IDs;
+1. automate a post-deployment inventory that proves all 39 policies exist in Report-only with resolved group and location IDs;
 2. export report-only outcomes and exception membership into a reviewable evidence bundle;
 3. add a repeatable What If scenario matrix for emergency access, admins, guests, managed devices, unmanaged browsers, service accounts, and service principals;
 4. generate a visual policy report for release artifacts;

@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $policyRoot = Join-Path $RepositoryRoot 'Config\ConditionalAccess'
 $groupRoot = Join-Path $RepositoryRoot 'Config\Groups'
 $namedLocationPath = Join-Path $RepositoryRoot 'Config\NamedLocations\SHOOTHILL-CA-ALLOWED COUNTRIES-Operator-Defined.json'
+$travelLocationPath = Join-Path $RepositoryRoot 'Config\NamedLocations\SHOOTHILL-CA-ALLOWED COUNTRIES-Travel-Operator-Defined.json'
 $migrationPath = Join-Path $RepositoryRoot 'Config\MigrationTable.json'
 $packagePath = Join-Path $RepositoryRoot 'Config\PolicyPackages.psd1'
 $extensionPath = Join-Path $RepositoryRoot 'Config\PolicyExtensions.psd1'
@@ -71,8 +72,8 @@ foreach ($duplicate in $policies | ForEach-Object {
     $errors.Add("Duplicate policy number: CA$($duplicate.Name)")
 }
 
-if ($policies.Count -ne 35) {
-    $errors.Add("Expected 35 Conditional Access policies but found $($policies.Count)")
+if ($policies.Count -ne 39) {
+    $errors.Add("Expected 39 Conditional Access policies but found $($policies.Count)")
 }
 
 $migration = Get-Content -LiteralPath $migrationPath -Raw | ConvertFrom-Json -Depth 20
@@ -102,6 +103,7 @@ $allowedJsonPaths = @(
     (Get-ChildItem -LiteralPath $policyRoot -Filter '*.json').FullName
     (Get-ChildItem -LiteralPath $groupRoot -Filter '*.json').FullName
     $namedLocationPath
+    $travelLocationPath
     $migrationPath
 )
 foreach ($jsonFile in Get-ChildItem -LiteralPath $RepositoryRoot -Filter '*.json' -Recurse) {
@@ -121,8 +123,8 @@ foreach ($migrationId in $migrationIds) {
     }
 }
 
-if ($groupIds.Count -ne 20) {
-    $errors.Add("Expected 20 supporting groups but found $($groupIds.Count)")
+if ($groupIds.Count -ne 23) {
+    $errors.Add("Expected 23 supporting groups but found $($groupIds.Count)")
 }
 if (@($groups.displayName) -contains 'MSP-CA-Exclude-LocationPolicies') {
     $errors.Add('Retired shared location exception group is still present.')
@@ -252,12 +254,15 @@ $trustedSessionPolicy = $policies | Where-Object displayName -eq 'MSP-CA010-Inte
 $untrustedSessionPolicy = $policies | Where-Object displayName -eq 'MSP-CA012-InternalUsers-UntrustedLocation-Session-Hardening'
 $emergencyGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-All-EmergencyAccess').id
 $mfaExceptionGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-MFA-Temporary').id
+$resourceAccountsGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Include-ResourceAccounts').id
+$travellersGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Include-Travellers').id
 foreach ($sessionPolicy in @($trustedSessionPolicy, $untrustedSessionPolicy)) {
     if ($null -eq $sessionPolicy -or
         $sessionPolicy.conditions.users.includeUsers -notcontains 'All' -or
-        @($sessionPolicy.conditions.users.excludeGroups).Count -ne 2 -or
+        @($sessionPolicy.conditions.users.excludeGroups).Count -ne 3 -or
         $sessionPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
         $sessionPolicy.conditions.users.excludeGroups -notcontains $mfaExceptionGroupId -or
+        $sessionPolicy.conditions.users.excludeGroups -notcontains $resourceAccountsGroupId -or
         $sessionPolicy.conditions.users.excludeGuestsOrExternalUsers -eq $null -or
         $sessionPolicy.sessionControls.signInFrequency.authenticationType -ne 'primaryAndSecondaryAuthentication' -or
         $sessionPolicy.sessionControls.signInFrequency.frequencyInterval -ne 'timeBased' -or
@@ -285,10 +290,12 @@ $countryExceptionId = ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-Co
 $countryLocationId = '20000000-0000-4000-8000-000000000001'
 $countryLocationName = 'SHOOTHILL-CA-Allowed-Countries-Operator-Defined'
 if ($countryPolicy.conditions.users.includeUsers -notcontains 'All' -or
-    @($countryPolicy.conditions.users.excludeGroups).Count -ne 3 -or
+    @($countryPolicy.conditions.users.excludeGroups).Count -ne 5 -or
     $countryPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
     $countryPolicy.conditions.users.excludeGroups -notcontains $mfaExceptionGroupId -or
+    $countryPolicy.conditions.users.excludeGroups -notcontains $resourceAccountsGroupId -or
     $countryPolicy.conditions.users.excludeGroups -notcontains $countryExceptionId -or
+    $countryPolicy.conditions.users.excludeGroups -notcontains $travellersGroupId -or
     $countryPolicy.conditions.users.excludeGuestsOrExternalUsers -eq $null -or
     $countryPolicy.conditions.locations.includeLocations -notcontains 'All' -or
     $countryPolicy.conditions.locations.excludeLocations -notcontains $countryLocationId -or
@@ -317,6 +324,119 @@ if (-not (Test-Path -LiteralPath $namedLocationPath)) {
         }
     } catch {
         $errors.Add("Invalid allowed-country companion metadata: $($_.Exception.Message)")
+    }
+}
+
+$travelPolicy = $policies | Where-Object displayName -eq 'MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries'
+$travelLocationId = '20000000-0000-4000-8000-000000000002'
+$travelLocationName = 'SHOOTHILL-CA-Travel-Countries-Operator-Defined'
+if ($null -eq $travelPolicy -or
+    @($travelPolicy.conditions.users.includeUsers).Count -ne 0 -or
+    @($travelPolicy.conditions.users.includeGroups).Count -ne 1 -or
+    $travelPolicy.conditions.users.includeGroups -notcontains $travellersGroupId -or
+    @($travelPolicy.conditions.users.excludeGroups).Count -ne 2 -or
+    $travelPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
+    $travelPolicy.conditions.users.excludeGroups -notcontains $countryExceptionId -or
+    $travelPolicy.conditions.locations.includeLocations -notcontains 'All' -or
+    @($travelPolicy.conditions.locations.excludeLocations).Count -ne 2 -or
+    $travelPolicy.conditions.locations.excludeLocations -notcontains $countryLocationId -or
+    $travelPolicy.conditions.locations.excludeLocations -notcontains $travelLocationId -or
+    $travelPolicy.grantControls.builtInControls -notcontains 'block' -or
+    @($travelPolicy.LocationInfo).Count -ne 2 -or
+    @($travelPolicy.LocationInfo | Where-Object { $_.id -eq $travelLocationId -and $_.displayName -eq $travelLocationName -and $_.'@odata.type' -eq '#microsoft.graph.countryNamedLocation' -and $_.countryLookupMethod -eq 'clientIpAddress' -and $_.includeUnknownCountriesAndRegions -eq $false }).Count -ne 1 -or
+    @($travelPolicy.LocationInfo | Where-Object { $_.id -eq $countryLocationId -and $_.displayName -eq $countryLocationName }).Count -ne 1) {
+    $errors.Add('CA013 must keep travellers inside the allowed-country and travel-country locations, with only the emergency and country-restriction bypasses.')
+}
+foreach ($policy in $policies) {
+    if ($travellersGroupId -in @($policy.conditions.users.excludeGroups) -and
+        $policy.displayName -ne 'MSP-CA011-Global-Block-Outside-AllowedCountries') {
+        $errors.Add("$($policy.displayName) excludes travellers; only CA011 may, because CA013 replaces it for them.")
+    }
+    if ($travellersGroupId -in @($policy.conditions.users.includeGroups) -and
+        $policy.displayName -ne 'MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries') {
+        $errors.Add("$($policy.displayName) targets the travellers group; only CA013 may.")
+    }
+}
+if (-not (Test-Path -LiteralPath $travelLocationPath)) {
+    $errors.Add('The CIPP travel-countries companion metadata file is missing (its name must contain ALLOWED COUNTRIES).')
+} else {
+    try {
+        $travelLocation = Get-Content -LiteralPath $travelLocationPath -Raw | ConvertFrom-Json -Depth 20
+        if ($travelLocation.id -ne $travelLocationId -or
+            $travelLocation.displayName -ne $travelLocationName -or
+            $travelLocation.'@odata.type' -ne '#microsoft.graph.countryNamedLocation' -or
+            $travelLocation.countryLookupMethod -ne 'clientIpAddress' -or
+            $travelLocation.includeUnknownCountriesAndRegions -ne $false -or
+            $travelLocation.PSObject.Properties.Name -contains 'countriesAndRegions') {
+            $errors.Add('Travel-country companion metadata must resolve the tenant location without defining or overwriting its country list.')
+        }
+    } catch {
+        $errors.Add("Invalid travel-country companion metadata: $($_.Exception.Message)")
+    }
+}
+
+# Resource accounts must be excluded exactly where temporary MFA-exception accounts are,
+# so they are never asked for MFA or sign-in frequency, and CA601 must constrain them.
+foreach ($policy in $policies) {
+    $excludesMfaException = $mfaExceptionGroupId -in @($policy.conditions.users.excludeGroups)
+    $excludesResourceAccounts = $resourceAccountsGroupId -in @($policy.conditions.users.excludeGroups)
+    if ($excludesMfaException -ne $excludesResourceAccounts) {
+        $errors.Add("$($policy.displayName) must exclude MSP-CA-Include-ResourceAccounts wherever it excludes MSP-CA-Exclude-MFA-Temporary, and only there.")
+    }
+    if ($resourceAccountsGroupId -in @($policy.conditions.users.includeGroups) -and
+        $policy.displayName -ne 'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations') {
+        $errors.Add("$($policy.displayName) targets resource accounts; only CA601 may.")
+    }
+}
+$resourceAccountPolicy = $policies | Where-Object displayName -eq 'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations'
+if ($null -eq $resourceAccountPolicy -or
+    @($resourceAccountPolicy.conditions.users.includeGroups).Count -ne 1 -or
+    $resourceAccountPolicy.conditions.users.includeGroups -notcontains $resourceAccountsGroupId -or
+    @($resourceAccountPolicy.conditions.users.excludeGroups).Count -ne 1 -or
+    $resourceAccountPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
+    $resourceAccountPolicy.conditions.applications.includeApplications -notcontains 'All' -or
+    $resourceAccountPolicy.conditions.locations.includeLocations -notcontains 'All' -or
+    $resourceAccountPolicy.conditions.locations.excludeLocations -notcontains 'AllTrusted' -or
+    $resourceAccountPolicy.grantControls.builtInControls -notcontains 'block') {
+    $errors.Add('CA601 must block resource accounts outside trusted locations with no bypass other than emergency access.')
+}
+
+$enrollmentPolicy = $policies | Where-Object displayName -eq 'MSP-CA014-Global-IntuneEnrollment-Require-MFA-EveryTime'
+if ($null -eq $enrollmentPolicy -or
+    @($enrollmentPolicy.conditions.applications.includeApplications).Count -ne 1 -or
+    $enrollmentPolicy.conditions.applications.includeApplications -notcontains 'd4ebce55-015a-49b5-a083-c84d1797ae8c' -or
+    $enrollmentPolicy.conditions.users.includeUsers -notcontains 'All' -or
+    $enrollmentPolicy.conditions.users.excludeGuestsOrExternalUsers -eq $null -or
+    $enrollmentPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
+    $enrollmentPolicy.conditions.users.excludeGroups -notcontains ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-Registration').id -or
+    $enrollmentPolicy.grantControls.operator -ne 'AND' -or
+    $enrollmentPolicy.grantControls.authenticationStrength.id -ne '00000000-0000-0000-0000-000000000002' -or
+    @($enrollmentPolicy.grantControls.builtInControls).Count -ne 0 -or
+    $enrollmentPolicy.sessionControls.signInFrequency.frequencyInterval -ne 'everyTime' -or
+    $enrollmentPolicy.sessionControls.signInFrequency.authenticationType -ne 'primaryAndSecondaryAuthentication' -or
+    -not $enrollmentPolicy.sessionControls.signInFrequency.isEnabled -or
+    $null -ne $enrollmentPolicy.conditions.devices) {
+    $errors.Add('CA014 must require MFA every time for Microsoft Intune Enrollment, without device-based conditions.')
+}
+
+$guestAppPolicy = $policies | Where-Object displayName -eq 'MSP-CA203-Guests-Block-NonOffice365-Apps'
+$guestAllAppsGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Allow-GuestAllApps').id
+if ($null -eq $guestAppPolicy -or
+    $guestAppPolicy.conditions.users.includeGuestsOrExternalUsers -eq $null -or
+    [string]$guestAppPolicy.conditions.users.includeGuestsOrExternalUsers.guestOrExternalUserTypes -match 'serviceProvider' -or
+    @($guestAppPolicy.conditions.users.includeUsers).Count -ne 0 -or
+    $guestAppPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
+    $guestAppPolicy.conditions.users.excludeGroups -notcontains $guestAllAppsGroupId -or
+    $guestAppPolicy.conditions.applications.includeApplications -notcontains 'All' -or
+    $guestAppPolicy.conditions.applications.excludeApplications -notcontains 'Office365' -or
+    $guestAppPolicy.conditions.applications.excludeApplications -notcontains '4660504c-45b3-4674-a709-71951a6b0763' -or
+    $guestAppPolicy.grantControls.builtInControls -notcontains 'block') {
+    $errors.Add('CA203 must block ordinary guests outside Office 365 while keeping invitation redemption and CIPP/GDAP service providers unaffected.')
+}
+foreach ($policy in $policies) {
+    if ($guestAllAppsGroupId -in @($policy.conditions.users.excludeGroups) -and
+        $policy.displayName -ne 'MSP-CA203-Guests-Block-NonOffice365-Apps') {
+        $errors.Add("$($policy.displayName) reuses the CA203 guest all-apps allowance.")
     }
 }
 
@@ -389,9 +509,10 @@ if ($actualMamApplications.Count -ne $expectedMamApplications.Count -or
 }
 
 $insiderRiskPolicy = $policies | Where-Object displayName -eq 'MSP-CA402-InsiderRisk-Elevated-Block'
-if (@($insiderRiskPolicy.conditions.users.excludeGroups).Count -ne 3 -or
+if (@($insiderRiskPolicy.conditions.users.excludeGroups).Count -ne 4 -or
     $insiderRiskPolicy.conditions.users.excludeGroups -notcontains $emergencyGroupId -or
     $insiderRiskPolicy.conditions.users.excludeGroups -notcontains $mfaExceptionGroupId -or
+    $insiderRiskPolicy.conditions.users.excludeGroups -notcontains $resourceAccountsGroupId -or
     $insiderRiskPolicy.conditions.users.excludeGroups -notcontains ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-InsiderRisk').id) {
     $errors.Add('CA402 must exclude temporary user-based service accounts from user-scoped insider-risk enforcement.')
 }
@@ -494,8 +615,8 @@ else {
         $errors.Add("Unsupported PolicyPackages.psd1 SchemaVersion: $($packageManifest.SchemaVersion)")
     }
     $packages = @($packageManifest.Packages)
-    if ($packages.Count -ne 5) {
-        $errors.Add("Expected five activation packages but found $($packages.Count).")
+    if ($packages.Count -ne 6) {
+        $errors.Add("Expected six activation packages but found $($packages.Count).")
     }
     $expectedPackageNames = @(
         'SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1'
@@ -503,6 +624,7 @@ else {
         'SHOOTHILL-CA-03-Identity-Protection-P2'
         'SHOOTHILL-CA-04-Workload-Identity-Premium'
         'SHOOTHILL-CA-05-Defender-and-Purview-Advanced'
+        'SHOOTHILL-CA-06-Restricted-Guest-Access'
     )
     foreach ($expectedName in $expectedPackageNames) {
         if ($expectedName -notin @($packages.Name)) {
@@ -517,8 +639,10 @@ else {
         'MSP-CA010-InternalUsers-TrustedLocation-Session-Hardening'
         'MSP-CA011-Global-Block-Outside-AllowedCountries'
         'MSP-CA012-InternalUsers-UntrustedLocation-Session-Hardening'
+        'MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries'
         'MSP-CA103-Admins-Block-Outside-TrustedLocations'
         'MSP-CA600-MFAExceptionAccounts-Block-Outside-TrustedLocations'
+        'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations'
     )) {
         if ($requiredCorePolicy -notin @($corePackage.Policies)) {
             $errors.Add("Core package is missing foundational policy: $requiredCorePolicy")
@@ -536,7 +660,12 @@ else {
     }
 
     $standardPackages = @($packages | Where-Object PromotionTrack -eq 'Standard')
-    if ($standardPackages.Count -ne 5 -or
+    $guestPackage = $packages | Where-Object Name -eq 'SHOOTHILL-CA-06-Restricted-Guest-Access'
+    if (@($guestPackage.Policies).Count -ne 1 -or $guestPackage.Policies -notcontains 'MSP-CA203-Guests-Block-NonOffice365-Apps') {
+        $errors.Add('CA203 must sit alone in the optional Restricted Guest Access package so Core never confines guests by default.')
+    }
+
+    if ($standardPackages.Count -ne 6 -or
         @($corePackage.Policies) -notcontains 'MSP-CA011-Global-Block-Outside-AllowedCountries') {
         $errors.Add('CA011 must be included in the standard Core P1 package.')
     }
@@ -571,4 +700,4 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 
-Write-Output "PASS: 35 production policies (all Report-only), 20 groups, five standard packages with Core country restriction, safe CIPP layout, and validated Microsoft dependencies."
+Write-Output "PASS: 39 production policies (all Report-only), 23 groups, six standard packages with Core country and travel restriction, resource-account parity, safe CIPP layout, and validated Microsoft dependencies."

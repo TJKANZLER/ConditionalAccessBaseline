@@ -1,30 +1,33 @@
 # Conditional Access policy matrix
 
-All 35 policies start Report-only in five standard rollout packages.
+All 39 policies start Report-only in six standard rollout packages.
 
 | Package | Policies | Production coverage |
 |---:|---|---|
-| 01 Core Identity and External Access | CA001–CA006, CA009–CA012, CA103, CA200–CA202, CA600 | Authentication, registration, authentication-flow, internal/guest session, trusted-location, and country controls |
-| 02 Privileged, Endpoint and App Protection | CA007, CA100–CA102, CA110–CA111, CA300–CA307 | Administrator/high-value identity, platform, MAM, browser, compliance, and token controls |
+| 01 Core Identity and External Access | CA001–CA006, CA009–CA013, CA103, CA200–CA202, CA600–CA601 | Authentication, registration, authentication-flow, internal/guest session, trusted-location, country, travel, and resource-account controls |
+| 02 Privileged, Endpoint and App Protection | CA007, CA014, CA100–CA102, CA110–CA111, CA300–CA307 | Administrator/high-value identity, platform, MAM, browser, compliance, token, and enrollment re-authentication controls |
 | 03 Identity Protection P2 | CA400–CA401 | Sign-in risk MFA and high user-risk remediation |
 | 04 Workload Identity Premium | CA500–CA501 | Service-principal risk and location controls |
 | 05 Defender and Purview | CA309, CA402 | Defender App Control monitoring and insider-risk enforcement |
+| 06 Restricted Guest Access (optional) | CA203 | Confines ordinary guests to Office 365 collaboration |
 
 ## Exact policies
 
 | ID | Policy | Primary prerequisite |
 |---|---|---|
 | CA001 | Block legacy authentication | Legacy-client remediation |
-| CA002 | Require MFA for internal users | MFA registration |
+| CA002 | Require MFA for internal users | MFA registration; user service and resource accounts excluded |
 | CA003 | Require MFA for security-info registration | Temporary Access Pass |
 | CA004 | Require MFA for device registration | Enrollment testing |
 | CA005 | Block device-code flow | CLI and Teams-device inventory |
 | CA006 | Block authentication transfer | Outlook/mobile transfer workflow inventory |
 | CA007 | Block unknown or unsupported platforms | Supported-platform decision |
 | CA009 | Block security-info registration outside trusted locations | Trusted registration paths |
-| CA010 | Harden internal-user sessions at trusted locations | IP-based trusted named locations; 14-day sign-in frequency; user service accounts excluded |
-| CA011 | Block internal users outside allowed countries | Operator-owned named location, travel process, and user service accounts excluded |
-| CA012 | Harden internal-user sessions outside trusted locations | 24-hour sign-in frequency; user service accounts excluded |
+| CA010 | Harden internal-user sessions at trusted locations | IP-based trusted named locations; 14-day sign-in frequency; user service and resource accounts excluded |
+| CA011 | Block internal users outside allowed countries | Operator-owned named location; travellers move to CA013; user service and resource accounts excluded |
+| CA012 | Harden internal-user sessions outside trusted locations | 24-hour sign-in frequency; user service and resource accounts excluded |
+| CA013 | Block travellers outside allowed plus travel countries | Operator-owned travel-countries location and `MSP-CA-Include-Travellers` trip process |
+| CA014 | Require MFA every time for Intune enrollment | Microsoft Intune Enrollment service principal; Autopilot/bulk-enrollment testing |
 | CA100 | Require phishing-resistant MFA for admins | Resistant methods for 14 recommended roles plus declared privileged users |
 | CA101 | Harden admin sessions | Separate admin identities |
 | CA102 | Require compliant admin devices | Windows, macOS, iOS, Android, and Linux |
@@ -34,6 +37,7 @@ All 35 policies start Report-only in five standard rollout packages.
 | CA200 | Require guest MFA | Cross-tenant authentication testing |
 | CA201 | Harden guest sessions | Guest communications |
 | CA202 | Block ordinary guests from admin portals | Guest-admin allow group |
+| CA203 | Block ordinary guests outside Office 365 (optional) | No legitimate guest use of non-Office 365 resources; `MSP-CA-Allow-GuestAllApps` |
 | CA300 | Require mobile App Protection | Office 365 plus audited protected resource/API IDs |
 | CA301 | Restrict unmanaged-browser downloads | Exchange/SharePoint restrictions |
 | CA302 | Require compliant Windows native clients | Windows compliance |
@@ -45,10 +49,11 @@ All 35 policies start Report-only in five standard rollout packages.
 | CA309 | Monitor M365 browsers through Defender App Control | Defender for Cloud Apps |
 | CA400 | Require MFA every time for medium/high sign-in risk | Entra ID P2 |
 | CA401 | Require remediation for high user risk | Entra ID P2, SSPR/password writeback |
-| CA402 | Block elevated insider risk | Purview Adaptive Protection; user service accounts excluded |
+| CA402 | Block elevated insider risk | Purview Adaptive Protection; user service and resource accounts excluded |
 | CA500 | Block high-risk workload identities | Workload ID Premium |
 | CA501 | Block workloads outside trusted locations | Workload ID Premium and known egress |
 | CA600 | Block MFA-exempt user accounts outside trusted locations | Complete service-account inventory |
+| CA601 | Block resource accounts outside trusted locations | Teams Rooms/device-account inventory on trusted egress |
 
 ## Deliberate exclusions
 

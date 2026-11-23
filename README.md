@@ -1,8 +1,8 @@
 # Shoothill CIPP Conditional Access Baseline
 
-A production-focused Microsoft Entra Conditional Access suite for repeatable deployment through CIPP. It contains **35 policies and 20 supporting groups**. Every policy starts in **Report-only**.
+A production-focused Microsoft Entra Conditional Access suite for repeatable deployment through CIPP. It contains **39 policies and 23 supporting groups**. Every policy starts in **Report-only**.
 
-The suite has five standard deployment packages covering the Entra ID P1/Intune foundation, Entra ID Protection P2, Workload ID Premium, Defender for Cloud Apps, and Purview Adaptive Protection. Country restriction is part of the Core P1 baseline and remains Report-only until the tenant-owned allowed-country location and travel process are ready.
+The suite has six standard deployment packages covering the Entra ID P1/Intune foundation, Entra ID Protection P2, Workload ID Premium, Defender for Cloud Apps, Purview Adaptive Protection, and optional guest confinement. Country restriction and traveller handling are part of the Core P1 baseline and remain Report-only until the tenant-owned allowed-country and travel-country locations are ready.
 
 Preview controls, conflicting alternatives, and inert tenant-specific scaffolding are not shipped. Licence- or capability-dependent controls remain available through clearly named packages with enforceable readiness gates.
 
@@ -12,11 +12,13 @@ Package membership is defined in [Config/PolicyPackages.psd1](Config/PolicyPacka
 
 | CIPP package | Track | Policies | Activation gate |
 |---|---|---:|---|
-| `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` | Standard | 15 | MFA, registration, authentication flows, internal/guest sessions, and trusted/country-location guardrails |
-| `SHOOTHILL-CA-02-Privileged-Endpoint-and-App-Protection` | Standard | 14 | Admin/high-value methods and devices, MAM, compliance, platforms, and token clients |
+| `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` | Standard | 17 | MFA, registration, authentication flows, internal/guest sessions, trusted/country/travel-location guardrails, and resource accounts |
+| `SHOOTHILL-CA-02-Privileged-Endpoint-and-App-Protection` | Standard | 15 | Admin/high-value methods and devices, MAM, compliance, platforms, token clients, and Intune enrollment re-authentication |
 | `SHOOTHILL-CA-03-Identity-Protection-P2` | Standard | 2 | P2 licensing, SSPR, and risk-response operations |
 | `SHOOTHILL-CA-04-Workload-Identity-Premium` | Standard | 2 | Workload ID Premium and service-principal location inventory |
 | `SHOOTHILL-CA-05-Defender-and-Purview-Advanced` | Standard | 2 | Defender App Control plus Purview/HR/legal governance |
+| `SHOOTHILL-CA-06-Restricted-Guest-Access` | Standard (optional) | 1 | No legitimate guest use outside Office 365; redemption and guest MFA registration tested |
+
 Every package remains Report-only until its readiness gate is satisfied. CA011 is created with Package 01 for every tenant, but must not be enforced until its tenant-owned country list, travel model, and exception governance are validated.
 
 ## Safety and portability decisions
@@ -27,6 +29,9 @@ Every package remains Report-only until its readiness gate is satisfied. CA011 i
 - CA006 blocks authentication transfer and has its own empty-by-default exception group, separate from device-code exceptions.
 - CA010 gives internal users a 14-day sign-in frequency at IP-based trusted locations; CA012 applies 24 hours everywhere else. Both disable persistent browser sessions and exclude temporary user service accounts. Because the scopes are mutually exclusive, the shorter untrusted interval does not override the trusted-location interval.
 - CA011 uses the dedicated `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` location, not `AllTrusted`; CIPP must resolve that precreated tenant location before Core can deploy. It excludes temporary user service accounts, which remain constrained by CA600.
+- CA013 keeps travellers country-restricted: `MSP-CA-Include-Travellers` leaves CA011 for CA013, which allows the allowed countries plus the tenant-owned `SHOOTHILL-CA-Travel-Countries-Operator-Defined` location.
+- Device-bound resource accounts (Teams Rooms and similar) use `MSP-CA-Include-ResourceAccounts`: excluded wherever temporary MFA exceptions are, and blocked outside trusted locations by CA601.
+- CA014 requires MFA every time for Microsoft Intune Enrollment.
 - CIPP/GDAP `serviceProvider` identities are excluded from human and guest scopes.
 - CA100–CA103 target Microsoft's 14 recommended built-in roles plus the empty-by-default `MSP-CA-Include-PrivilegedUsers` group for custom, administrative-unit-scoped, and other privileged identities.
 - CA110 requires phishing-resistant MFA and CA111 requires compliant browser devices for the empty-by-default `MSP-CA-Include-HighValueUsers` group. Populate it with finance, payroll, executive, legal, and other high-impact identities only after method and device readiness is proven.
@@ -42,9 +47,9 @@ Every package remains Report-only until its readiness gate is satisfied. CA011 i
 
 ```text
 Config/
-  ConditionalAccess/   35 CIPP Conditional Access templates
-  Groups/              20 portable security-group templates
-  NamedLocations/      CIPP metadata for resolving the operator-owned country location
+  ConditionalAccess/   39 CIPP Conditional Access templates
+  Groups/              23 portable security-group templates
+  NamedLocations/      CIPP metadata for resolving the operator-owned allowed-country and travel-country locations
   MigrationTable.json  stable template-ID mappings
   PolicyExtensions.psd1 validated MAM and Windows App resource extensions
   PolicyPackages.psd1  exact package membership and readiness gates
@@ -58,10 +63,10 @@ tools/
 ## Import and deploy through CIPP
 
 1. Add `TJKANZLER/ConditionalAccessBaseline` under **Tools → Community Repositories**.
-2. Import the 20 templates in `Config/Groups` before the 35 templates in `Config/ConditionalAccess`.
+2. Import the 23 templates in `Config/Groups` before the 39 templates in `Config/ConditionalAccess`.
 3. Confirm CIPP applies `Config/MigrationTable.json` mappings and consumes the `ALLOWED COUNTRIES` companion metadata so every policy resolves its group and location references.
 4. Keep all imported policies Report-only.
-5. In **Available Conditional Access Templates**, assign policies to the five manifest package names.
+5. In **Available Conditional Access Templates**, assign policies to the six manifest package names.
 6. In a CIPP Standards template, add **Conditional Access Template**, select a package, choose Report-only, enable **Create Groups**, and disable Security Defaults only as part of the controlled CA rollout.
 7. Review report-only sign-ins and complete the package readiness gate before changing policy state.
 

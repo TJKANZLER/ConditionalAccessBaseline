@@ -1,6 +1,6 @@
 # CIPP deployment runbook
 
-The repository contains 35 Report-only Conditional Access templates, 20 group templates, stable migration mappings, and five standard capability packages.
+The repository contains 39 Report-only Conditional Access templates, 23 group templates, stable migration mappings, and six standard capability packages.
 
 ## 1. Preflight
 
@@ -13,29 +13,31 @@ The repository contains 35 Report-only Conditional Access templates, 20 group te
 - Inventory custom roles, administrative-unit-scoped roles, and privileged users outside Microsoft's 14 recommended built-in roles; approve membership for `MSP-CA-Include-PrivilegedUsers`.
 - Inventory temporary user-based service accounts and every trusted egress while they are migrated to managed identities or service principals.
 - If Microsoft Entra Connect is present, confirm its account holds the built-in Directory Synchronization Accounts role.
+- Inventory Teams Rooms and other device-bound resource accounts and their egress; approve membership for `MSP-CA-Include-ResourceAccounts`.
+- Confirm the Microsoft Intune Enrollment service principal (`d4ebce55-015a-49b5-a083-c84d1797ae8c`) exists where Intune is used.
 
 ## 2. Import
 
 1. Add `TJKANZLER/ConditionalAccessBaseline` in **Tools → Community Repositories**.
-2. Import the 20 files under `Config/Groups`.
-3. Import the 35 files under `Config/ConditionalAccess`.
+2. Import the 23 files under `Config/Groups`.
+3. Import the 39 files under `Config/ConditionalAccess`.
 4. Confirm CIPP resolves every template group ID through `Config/MigrationTable.json`.
-5. Confirm CA011 contains the companion named-location metadata from `Config/NamedLocations`.
+5. Confirm CA011 and CA013 contain the companion named-location metadata from `Config/NamedLocations`.
 6. Confirm every imported policy state is Report-only.
 
 Do not import `MigrationTable.json`, `PolicyExtensions.psd1`, or `PolicyPackages.psd1` as templates.
 
-When CIPP asks how to handle groups and users, choose **Replace by display name** after confirming the 20 target group names are unique. Do not choose **Remove all exclusions**; that would remove emergency-access and policy-specific safeguards. **Leave as is** is suitable only when the referenced object IDs already belong to that same tenant, which is not the portable community-repository path.
+When CIPP asks how to handle groups and users, choose **Replace by display name** after confirming the 23 target group names are unique. Do not choose **Remove all exclusions**; that would remove emergency-access and policy-specific safeguards. **Leave as is** is suitable only when the referenced object IDs already belong to that same tenant, which is not the portable community-repository path.
 
 Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired because one membership bypassed unrelated controls. Move approved memberships, with fresh review, into either `MSP-CA-Exclude-RegistrationLocation` or `MSP-CA-Exclude-AdminLocation`; never carry the old group forward automatically.
 
-## 3. Build the five CIPP packages
+## 3. Build the six CIPP packages
 
 Use [Config/PolicyPackages.psd1](Config/PolicyPackages.psd1) as the source of truth.
 
 Where **Add to package** is available, multi-select each manifest set and apply its exact package name. Package tags are stored in CIPP, not in the Graph policy JSON.
 
-Where that table action is unavailable, create the Conditional Access standard with the individual templates from one manifest package selected together. This still deploys the set to a tenant in one standard run; it does not require 35 separate deployments.
+Where that table action is unavailable, create the Conditional Access standard with the individual templates from one manifest package selected together. This still deploys the set to a tenant in one standard run; it does not require 39 separate deployments.
 
 ## 4. Assign in Report-only
 
@@ -86,6 +88,7 @@ CA011 is part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` for ever
 
 1. Create a country-based named location with the exact display name `SHOOTHILL-CA-Allowed-Countries-Operator-Defined`.
 2. Populate every country where the tenant permits ordinary-user sign-in.
+   Also create a country-based named location with the exact display name `SHOOTHILL-CA-Travel-Countries-Operator-Defined` holding only the home country; CA013 needs it before Core can deploy.
 3. Inventory cloud VPN, secure web gateway, proxy, mobile carrier, and disaster-recovery egress. Entra evaluates the public egress IP's country, not physical user presence.
 4. Make an explicit decision for unknown countries/regions; excluding unknown locations from the allowed set is the safer default.
 5. Record ownership, review cadence, travel handling, emergency recovery, and the approval path for `MSP-CA-Exclude-CountryRestriction`.

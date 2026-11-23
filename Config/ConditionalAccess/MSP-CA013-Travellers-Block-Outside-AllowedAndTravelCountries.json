@@ -1,0 +1,72 @@
+{
+  "@odata.type": "#microsoft.graph.conditionalAccessPolicy",
+  "displayName": "MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "clientAppTypes": [
+      "all"
+    ],
+    "platforms": null,
+    "locations": {
+      "includeLocations": [
+        "All"
+      ],
+      "excludeLocations": [
+        "20000000-0000-4000-8000-000000000001",
+        "20000000-0000-4000-8000-000000000002"
+      ]
+    },
+    "devices": null,
+    "authenticationFlows": null,
+    "applications": {
+      "includeApplications": [
+        "All"
+      ],
+      "excludeApplications": [],
+      "includeUserActions": [],
+      "includeAuthenticationContextClassReferences": [],
+      "applicationFilter": null
+    },
+    "users": {
+      "includeUsers": [],
+      "excludeUsers": [],
+      "includeGroups": [
+        "10000000-0000-4000-8000-000000000022"
+      ],
+      "excludeGroups": [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000018"
+      ],
+      "includeRoles": [],
+      "excludeRoles": [],
+      "includeGuestsOrExternalUsers": null,
+      "excludeGuestsOrExternalUsers": null
+    }
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [
+      "block"
+    ],
+    "customAuthenticationFactors": [],
+    "termsOfUse": [],
+    "authenticationStrength": null
+  },
+  "sessionControls": null,
+  "LocationInfo": [
+    {
+      "@odata.type": "#microsoft.graph.countryNamedLocation",
+      "id": "20000000-0000-4000-8000-000000000001",
+      "displayName": "SHOOTHILL-CA-Allowed-Countries-Operator-Defined",
+      "includeUnknownCountriesAndRegions": false,
+      "countryLookupMethod": "clientIpAddress"
+    },
+    {
+      "@odata.type": "#microsoft.graph.countryNamedLocation",
+      "id": "20000000-0000-4000-8000-000000000002",
+      "displayName": "SHOOTHILL-CA-Travel-Countries-Operator-Defined",
+      "includeUnknownCountriesAndRegions": false,
+      "countryLookupMethod": "clientIpAddress"
+    }
+  ]
+}

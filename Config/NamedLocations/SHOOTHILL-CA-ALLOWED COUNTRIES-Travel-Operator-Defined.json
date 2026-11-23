@@ -1,0 +1,7 @@
+{
+  "@odata.type": "#microsoft.graph.countryNamedLocation",
+  "id": "20000000-0000-4000-8000-000000000002",
+  "displayName": "SHOOTHILL-CA-Travel-Countries-Operator-Defined",
+  "includeUnknownCountriesAndRegions": false,
+  "countryLookupMethod": "clientIpAddress"
+}

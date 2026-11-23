@@ -1,0 +1,12 @@
+{
+  "id": "10000000-0000-4000-8000-000000000023",
+  "organizationId": "%OrganizationId%",
+  "description": "Permanent device-bound resource accounts (Teams Rooms, Teams Android devices, shared panels) that cannot satisfy MFA or sign-in frequency. Constrained to trusted locations by CA601. Never add people.",
+  "displayName": "MSP-CA-Include-ResourceAccounts",
+  "groupTypes": [],
+  "mail": null,
+  "mailEnabled": false,
+  "mailNickname": "mspca-includeresourceaccounts",
+  "securityEnabled": true,
+  "visibility": null
+}

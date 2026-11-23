@@ -100,6 +100,21 @@
       "DisplayName": "MSP-CA-Include-HighValueUsers",
       "Id": "10000000-0000-4000-8000-000000000021",
       "Type": "Group"
+    },
+    {
+      "DisplayName": "MSP-CA-Include-Travellers",
+      "Id": "10000000-0000-4000-8000-000000000022",
+      "Type": "Group"
+    },
+    {
+      "DisplayName": "MSP-CA-Include-ResourceAccounts",
+      "Id": "10000000-0000-4000-8000-000000000023",
+      "Type": "Group"
+    },
+    {
+      "DisplayName": "MSP-CA-Allow-GuestAllApps",
+      "Id": "10000000-0000-4000-8000-000000000024",
+      "Type": "Group"
     }
   ],
   "Organization": "MSP CIPP Conditional Access Blueprint"

@@ -103,6 +103,9 @@ $ids = [ordered]@{
     ExcludeRegistrationLocation = '10000000-0000-4000-8000-000000000019'
     IncludePrivilegedUsers  = '10000000-0000-4000-8000-000000000020'
     IncludeHighValueUsers   = '10000000-0000-4000-8000-000000000021'
+    IncludeTravellers       = '10000000-0000-4000-8000-000000000022'
+    IncludeResourceAccounts = '10000000-0000-4000-8000-000000000023'
+    AllowGuestAllApps       = '10000000-0000-4000-8000-000000000024'
 }
 
 $groupNames = [ordered]@{
@@ -126,6 +129,9 @@ $groupNames = [ordered]@{
     ExcludeRegistrationLocation = 'MSP-CA-Exclude-RegistrationLocation'
     IncludePrivilegedUsers = 'MSP-CA-Include-PrivilegedUsers'
     IncludeHighValueUsers  = 'MSP-CA-Include-HighValueUsers'
+    IncludeTravellers      = 'MSP-CA-Include-Travellers'
+    IncludeResourceAccounts = 'MSP-CA-Include-ResourceAccounts'
+    AllowGuestAllApps      = 'MSP-CA-Allow-GuestAllApps'
 }
 
 $groupDescriptions = [ordered]@{
@@ -149,6 +155,9 @@ $groupDescriptions = [ordered]@{
     ExcludeRegistrationLocation = 'Temporary exception from CA009 security-information registration location restrictions only. Keep empty by default.'
     IncludePrivilegedUsers = 'Custom-role, administrative-unit-scoped, and other privileged users not covered by the built-in administrator role list. Keep empty until explicitly populated.'
     IncludeHighValueUsers  = 'Finance, payroll, executive, legal, and other high-impact users requiring phishing-resistant authentication and managed browser access. Keep empty until explicitly populated.'
+    IncludeTravellers      = 'Users on an approved trip. CA013 limits them to the allowed countries plus the travel-countries location instead of removing country restriction. Time-bound; remove on return.'
+    IncludeResourceAccounts = 'Permanent device-bound resource accounts (Teams Rooms, Teams Android devices, shared panels) that cannot satisfy MFA or sign-in frequency. Constrained to trusted locations by CA601. Never add people.'
+    AllowGuestAllApps      = 'Explicitly approved B2B guests allowed beyond Office 365 when CA203 is adopted. Keep empty by default.'
 }
 
 # Microsoft Entra Connect's built-in role is excluded from user-scoped policies.
@@ -212,7 +221,7 @@ function New-ServiceProviderUsersObject {
 
 function New-UserScope {
     param(
-        [ValidateSet('AllHuman', 'Internal', 'Guests', 'Admins', 'HighValue', 'ManagedMobile', 'MfaExceptionAccounts')]
+        [ValidateSet('AllHuman', 'Internal', 'Guests', 'Admins', 'HighValue', 'ManagedMobile', 'MfaExceptionAccounts', 'Travellers', 'ResourceAccounts')]
         [string]$Scope,
         [string[]]$ExcludeGroups = @()
     )
@@ -255,6 +264,12 @@ function New-UserScope {
         }
         'MfaExceptionAccounts' {
             $users.includeGroups = @($ids.ExcludeMfa)
+        }
+        'Travellers' {
+            $users.includeGroups = @($ids.IncludeTravellers)
+        }
+        'ResourceAccounts' {
+            $users.includeGroups = @($ids.IncludeResourceAccounts)
         }
     }
 
@@ -376,6 +391,20 @@ $countryRestrictionLocation = [ordered]@{
     includeUnknownCountriesAndRegions = $false
     countryLookupMethod                = 'clientIpAddress'
 }
+# Travel destinations are a second operator-owned country location. Keep it holding only the
+# home country when no trip is active; add a destination for the trip and remove it on return.
+$travelCountriesLocation = [ordered]@{
+    '@odata.type'                      = '#microsoft.graph.countryNamedLocation'
+    id                                 = '20000000-0000-4000-8000-000000000002'
+    displayName                        = 'SHOOTHILL-CA-Travel-Countries-Operator-Defined'
+    includeUnknownCountriesAndRegions = $false
+    countryLookupMethod                = 'clientIpAddress'
+}
+# Device-bound resource accounts cannot answer MFA or survive sign-in frequency, so they are
+# excluded wherever temporary MFA-exception accounts are excluded and constrained by CA601.
+$resourceAccounts = $ids.IncludeResourceAccounts
+$intuneEnrollmentAppId = 'd4ebce55-015a-49b5-a083-c84d1797ae8c'
+$invitationAcceptancePortalAppId = '4660504c-45b3-4674-a709-71951a6b0763'
 
 $policies += New-Policy -DisplayName 'MSP-CA001-Global-Block-LegacyAuthentication' `
     -Conditions (New-Conditions -Users (New-UserScope AllHuman -ExcludeGroups @($allGroup)) `
@@ -383,7 +412,7 @@ $policies += New-Policy -DisplayName 'MSP-CA001-Global-Block-LegacyAuthenticatio
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
 $policies += New-Policy -DisplayName 'MSP-CA002-Global-Require-MFA' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa))) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts))) `
     -GrantControls (New-Grant -Operator AND -AuthenticationStrength $mfaStrength)
 
 $policies += New-Policy -DisplayName 'MSP-CA003-Global-Protect-SecurityInfoRegistration' `
@@ -422,7 +451,7 @@ $policies += New-Policy -DisplayName 'MSP-CA009-Registration-Block-Outside-Trust
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
 $policies += New-Policy -DisplayName 'MSP-CA010-InternalUsers-TrustedLocation-Session-Hardening' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts)) `
         -Locations ([ordered]@{ includeLocations = @('AllTrusted'); excludeLocations = @() })) `
     -SessionControls ([ordered]@{
         signInFrequency = [ordered]@{
@@ -432,7 +461,7 @@ $policies += New-Policy -DisplayName 'MSP-CA010-InternalUsers-TrustedLocation-Se
     })
 
 $policies += New-Policy -DisplayName 'MSP-CA012-InternalUsers-UntrustedLocation-Session-Hardening' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts)) `
         -Locations ([ordered]@{ includeLocations = @('All'); excludeLocations = @('AllTrusted') })) `
     -SessionControls ([ordered]@{
         signInFrequency = [ordered]@{
@@ -442,11 +471,35 @@ $policies += New-Policy -DisplayName 'MSP-CA012-InternalUsers-UntrustedLocation-
     })
 
 $countryRestrictionPolicy = New-Policy -DisplayName 'MSP-CA011-Global-Block-Outside-AllowedCountries' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $ids.ExcludeCountryRestriction)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts, $ids.ExcludeCountryRestriction, $ids.IncludeTravellers)) `
         -Locations ([ordered]@{ includeLocations = @('All'); excludeLocations = @($countryRestrictionLocation.id) })) `
     -GrantControls (New-Grant -BuiltInControls @('block'))
 $countryRestrictionPolicy['LocationInfo'] = @($countryRestrictionLocation)
 $policies += $countryRestrictionPolicy
+
+# Travellers leave CA011 but stay country-restricted: allowed countries plus the trip's destinations.
+# MSP-CA-Exclude-CountryRestriction remains the full, time-bound bypass for both policies.
+$travelPolicy = New-Policy -DisplayName 'MSP-CA013-Travellers-Block-Outside-AllowedAndTravelCountries' `
+    -Conditions (New-Conditions -Users (New-UserScope Travellers -ExcludeGroups @($allGroup, $ids.ExcludeCountryRestriction)) `
+        -Locations ([ordered]@{
+            includeLocations = @('All')
+            excludeLocations = @($countryRestrictionLocation.id, $travelCountriesLocation.id)
+        })) `
+    -GrantControls (New-Grant -BuiltInControls @('block'))
+$travelPolicy['LocationInfo'] = @($countryRestrictionLocation, $travelCountriesLocation)
+$policies += $travelPolicy
+
+# Intune enrollment re-prompts for MFA every time, so an existing (possibly stolen) session
+# cannot enroll a new device. Microsoft lists Intune enrollment as an every-time scenario.
+$policies += New-Policy -DisplayName 'MSP-CA014-Global-IntuneEnrollment-Require-MFA-EveryTime' `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts, $ids.ExcludeRegistration)) `
+        -Applications (New-ApplicationsScope -IncludeApplications @($intuneEnrollmentAppId))) `
+    -GrantControls (New-Grant -Operator AND -AuthenticationStrength $mfaStrength) `
+    -SessionControls ([ordered]@{
+        signInFrequency = [ordered]@{
+            value = $null; type = $null; authenticationType = 'primaryAndSecondaryAuthentication'; frequencyInterval = 'everyTime'; isEnabled = $true
+        }
+    })
 
 $policies += New-Policy -DisplayName 'MSP-CA100-Admins-Require-PhishingResistantMFA' `
     -Conditions (New-Conditions -Users (New-UserScope Admins -ExcludeGroups @($allGroup))) `
@@ -500,6 +553,13 @@ $policies += New-Policy -DisplayName 'MSP-CA201-Guests-Session-Hardening' `
 $policies += New-Policy -DisplayName 'MSP-CA202-Guests-Block-AdminPortals' `
     -Conditions (New-Conditions -Users (New-UserScope Guests -ExcludeGroups @($allGroup, $ids.AllowGuestAdminPortals)) `
         -Applications (New-ApplicationsScope -IncludeApplications @('MicrosoftAdminPortals'))) `
+    -GrantControls (New-Grant -BuiltInControls @('block'))
+
+# Optional: confines ordinary guests to Office 365 collaboration. Breaks guest access to
+# Power BI, line-of-business and other non-Office 365 apps until those guests are allowed.
+$policies += New-Policy -DisplayName 'MSP-CA203-Guests-Block-NonOffice365-Apps' `
+    -Conditions (New-Conditions -Users (New-UserScope Guests -ExcludeGroups @($allGroup, $ids.AllowGuestAllApps)) `
+        -Applications (New-ApplicationsScope -ExcludeApplications @('Office365', $invitationAcceptancePortalAppId))) `
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
 $policies += New-Policy -DisplayName 'MSP-CA300-Mobile-Require-AppProtection' `
@@ -583,19 +643,19 @@ $everyTime = [ordered]@{
 }
 
 $policies += New-Policy -DisplayName 'MSP-CA400-Risk-SignIn-MediumHigh-Require-MFA' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeRisk, $ids.ExcludeMfa)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeRisk, $ids.ExcludeMfa, $resourceAccounts)) `
         -SignInRiskLevels @('medium', 'high')) `
     -GrantControls (New-Grant -Operator AND -AuthenticationStrength $mfaStrength) `
     -SessionControls ([ordered]@{ signInFrequency = $everyTime })
 
 $policies += New-Policy -DisplayName 'MSP-CA401-Risk-User-High-Require-Remediation' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeRisk, $ids.ExcludeMfa)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeRisk, $ids.ExcludeMfa, $resourceAccounts)) `
         -UserRiskLevels @('high')) `
     -GrantControls (New-Grant -BuiltInControls @('riskRemediation') -Operator AND -AuthenticationStrength $mfaStrength) `
     -SessionControls ([ordered]@{ signInFrequency = $everyTime })
 
 $policies += New-Policy -DisplayName 'MSP-CA402-InsiderRisk-Elevated-Block' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $ids.ExcludeInsiderRisk)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts, $ids.ExcludeInsiderRisk)) `
         -InsiderRiskLevels 'elevated') `
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
@@ -621,6 +681,13 @@ $policies += New-Policy -DisplayName 'MSP-CA600-MFAExceptionAccounts-Block-Outsi
         -Locations ([ordered]@{ includeLocations = @('All'); excludeLocations = @('AllTrusted') })) `
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
+# Permanent counterpart to CA600 for device-bound resource accounts (Teams Rooms and similar),
+# which Microsoft documents as unable to use sign-in frequency or persistent browser controls.
+$policies += New-Policy -DisplayName 'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations' `
+    -Conditions (New-Conditions -Users (New-UserScope ResourceAccounts -ExcludeGroups @($allGroup)) `
+        -Locations ([ordered]@{ includeLocations = @('All'); excludeLocations = @('AllTrusted') })) `
+    -GrantControls (New-Grant -BuiltInControls @('block'))
+
 $expectedPolicyFileNames = @($policies | ForEach-Object {
     '{0}.json' -f ($_.displayName -replace '[\\/:*?"<>|]', '-')
 })
@@ -641,6 +708,9 @@ foreach ($policy in $policies) {
 # operators must precreate it, and Standards must never overwrite tenant-approved countries.
 Write-JsonFile -InputObject $countryRestrictionLocation `
     -Path (Join-Path $namedLocationRoot 'SHOOTHILL-CA-ALLOWED COUNTRIES-Operator-Defined.json') -Depth 10
+# The filename must also contain "ALLOWED COUNTRIES" or CIPP's repository importer ignores it.
+Write-JsonFile -InputObject $travelCountriesLocation `
+    -Path (Join-Path $namedLocationRoot 'SHOOTHILL-CA-ALLOWED COUNTRIES-Travel-Operator-Defined.json') -Depth 10
 
 $expectedGroupFileNames = @($groupNames.Values | ForEach-Object { "$_.json" })
 if ($PruneStaleGeneratedFiles) {

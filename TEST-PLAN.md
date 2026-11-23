@@ -1,6 +1,6 @@
 # Conditional Access acceptance test plan
 
-Run this plan after import, after any policy change, and before promoting each package from Report-only. Packages 01–05 are the standard rollout; CA011 within Package 01 remains Report-only until its tenant country and travel tests pass. Use dedicated test identities and devices; never use an emergency-access account for normal administration.
+Run this plan after import, after any policy change, and before promoting each package from Report-only. Packages 01–06 are the standard rollout (06 is optional); CA011 within Package 01 remains Report-only until its tenant country and travel tests pass. Use dedicated test identities and devices; never use an emergency-access account for normal administration.
 
 Record for every test:
 
@@ -40,6 +40,8 @@ For What If tests, select a concrete resource application rather than an aggrega
 | Administrator, untrusted | A targeted test administrator signs in from a nontrusted network | CA103 reports block |
 | MFA-exempt service account, trusted | Test account in `MSP-CA-Exclude-MFA-Temporary` signs in from its approved egress | CA600 does not block |
 | MFA-exempt service account, untrusted | The same account signs in from a nontrusted source | CA600 reports block |
+| Resource account, trusted | Teams Rooms or test resource account in `MSP-CA-Include-ResourceAccounts` signs in from the room's trusted egress | CA002, CA010, CA011 and CA012 do not apply; CA601 does not block |
+| Resource account, untrusted | The same account signs in from a nontrusted network | CA601 reports block |
 | MFA-exempt service account bypass attempt | Inspect CA600 and exception memberships | CA600 has no ordinary exclusion group and the account cannot combine MFA and location exceptions |
 | CIPP/GDAP | Perform a delegated CIPP tenant operation | `serviceProvider` exclusion prevents human/guest policies from interrupting the operation |
 | Directory synchronization | Confirm normal Entra Connect synchronization and inspect applicable policies | Built-in Directory Synchronization Accounts role is excluded from all-user scopes |
@@ -64,6 +66,8 @@ Core is accepted only when both trusted and deliberately untrusted location test
 | Desktop compliance | Windows, macOS, and Linux users test compliant and noncompliant devices | CA302, CA303, and CA306 report the correct per-platform result |
 | Managed mobile compliance | User in the managed-mobile include group tests compliant and noncompliant iOS/Android devices | CA304 or CA305 reports the correct result |
 | Enrollment bootstrap | Enroll a new supported device | Intune and Intune Enrollment exclusions prevent a circular compliance dependency |
+| Enrollment re-authentication | Enroll a device with a user who completed MFA minutes earlier | CA014 reports a fresh MFA prompt (sign-in frequency every time) |
+| Bulk/Autopilot enrollment | Run the tenant's Autopilot, bulk-enrollment or provisioning-package flow with its enrollment account in `MSP-CA-Exclude-Registration` | CA014 does not apply to the excluded account and enrollment completes |
 | Token protection | Supported Windows native clients access Exchange, SharePoint, and Teams Services | CA307 reports bound-token success on supported clients and exposes unbound clients before enforcement |
 | Windows App token protection | Where Windows App is deployed, declare and test Azure Virtual Desktop, Windows 365, and Windows Cloud Login | CA307 includes the declared resources and reports bound-token success without blocking unsupported host registration types |
 
@@ -91,6 +95,16 @@ Core is accepted only when both trusted and deliberately untrusted location test
 | Elevated insider risk | Use the approved Purview Adaptive Protection test procedure | CA402 reports block and the HR/legal/security incident path receives the event |
 | Service-account insider-risk scope | Inspect a temporary user service account and CA402 What If result | CA402 does not apply to the account while CA600 continues to constrain its egress |
 
+## Package 06 — Restricted Guest Access (optional)
+
+| Scenario | Test path | Expected result |
+|---|---|---|
+| Guest Office 365 access | Guest opens a shared Team, SharePoint site and OneDrive file | CA203 does not block |
+| Guest invitation redemption | New guest redeems an invitation | CA203 does not block the invitation portal |
+| Guest non-Office 365 resource | Guest opens Power BI or another non-Office 365 app | CA203 reports block |
+| Approved guest | Add a test guest to `MSP-CA-Allow-GuestAllApps` and repeat | CA203 does not apply; remove the membership afterwards |
+| CIPP/GDAP | Perform a delegated CIPP tenant operation | CA203 does not apply to `serviceProvider` identities |
+
 ## Package 01 — Country Restriction Readiness
 
 CA011 deploys in Report-only with the Core package. Before enforcement, create the exact tenant-owned named location `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` and populate its approved countries.
@@ -102,7 +116,10 @@ CA011 deploys in Report-only with the Core package. Before enforcement, create t
 | Disallowed country | Internal test user signs in through a controlled egress outside the approved list | CA011 reports block |
 | Unknown location | Exercise the tenant's approved unknown-country test path | Result matches the documented `includeUnknownCountriesAndRegions` decision |
 | VPN/proxy egress | Sign in through every cloud VPN, secure web gateway, and proxy path | CA011 evaluates the egress IP's country and the result matches the documented network design |
-| Travel exception | Add a test user temporarily to `MSP-CA-Exclude-CountryRestriction` and repeat the denied path | CA011 does not apply; membership is removed and the time-bound exception record is retained |
+| Traveller, destination listed | Add a test user to `MSP-CA-Include-Travellers`, add a test country to `SHOOTHILL-CA-Travel-Countries-Operator-Defined`, and sign in through that country | CA011 does not apply; CA013 does not block |
+| Traveller, destination not listed | The same user signs in through a country in neither location | CA013 reports block |
+| Trip closed | Remove the user and the test country | CA011 applies again; the travel location holds only the home country |
+| Full country bypass | Add a test user temporarily to `MSP-CA-Exclude-CountryRestriction` and repeat the denied path | Neither CA011 nor CA013 applies; membership is removed and the time-bound exception record is retained |
 | Emergency recovery | Test both emergency-access accounts from outside the approved list | CA011 does not apply and emergency-use monitoring records the sign-in |
 
 CA011 is accepted for enforcement only when the country list has an owner and review date, permitted and denied paths pass, unknown-location behavior is deliberate, and travel/recovery processes are operational.

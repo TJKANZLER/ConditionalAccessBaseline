@@ -1,0 +1,12 @@
+{
+  "id": "10000000-0000-4000-8000-000000000022",
+  "organizationId": "%OrganizationId%",
+  "description": "Users on an approved trip. CA013 limits them to the allowed countries plus the travel-countries location instead of removing country restriction. Time-bound; remove on return.",
+  "displayName": "MSP-CA-Include-Travellers",
+  "groupTypes": [],
+  "mail": null,
+  "mailEnabled": false,
+  "mailNickname": "mspca-includetravellers",
+  "securityEnabled": true,
+  "visibility": null
+}

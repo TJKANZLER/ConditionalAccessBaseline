@@ -37,6 +37,9 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 | Outlook QR/mobile transfer fails | CA006 | Expected when authentication transfer is blocked; verify whether the workflow has an approved requirement |
 | Ordinary users reauthenticate or cannot persist browser sessions | CA010/CA012 | Confirm the request is classified against the expected trusted IP location, then review the 14-day trusted or 24-hour untrusted interval and report-only evidence |
 | Ordinary internal user receives a geographic block | CA011 | Confirm the resolved allowed-country location, unknown-country behavior, travel status, and exception membership |
+| Traveller blocked abroad | CA013 | Confirm the destination is in `SHOOTHILL-CA-Travel-Countries-Operator-Defined`, the user is in `MSP-CA-Include-Travellers`, and the sign-in's egress country matches |
+| Teams Room signed out or blocked | CA601, or a policy missing the resource-account exclusion | Confirm the account is in `MSP-CA-Include-ResourceAccounts` (not the temporary MFA exception) and the room's egress is a trusted location |
+| Unexpected MFA prompt during Intune enrollment | CA014 | Expected: sign-in frequency is every time. Bulk/Autopilot enrollment accounts belong in `MSP-CA-Exclude-Registration` |
 | Custom/AU-scoped privileged user misses admin controls | CA100–CA103 | Confirm membership in `MSP-CA-Include-PrivilegedUsers` and rerun What If after a fresh token is issued |
 | Temporary user service account repeatedly reauthenticates | CA010/CA012 | Confirm it is in the governed MFA-temporary group while migration is active; do not use the emergency group |
 | MFA prompt appears because of risk | CA400 | Confirm P2 licensing and review the exact sign-in risk detection |
