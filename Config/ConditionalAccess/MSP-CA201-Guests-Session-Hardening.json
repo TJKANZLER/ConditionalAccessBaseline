@@ -42,8 +42,8 @@
   "grantControls": null,
   "sessionControls": {
     "signInFrequency": {
-      "value": 12,
-      "type": "hours",
+      "value": 7,
+      "type": "days",
       "authenticationType": "primaryAndSecondaryAuthentication",
       "frequencyInterval": "timeBased",
       "isEnabled": true

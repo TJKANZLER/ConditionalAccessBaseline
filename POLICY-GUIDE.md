@@ -10,6 +10,8 @@ CA005 excludes Device Registration Service. CA006 uses a separate empty-by-defau
 
 CA009 restricts security-info registration, CA103 restricts administrators, and CA600 constrains MFA-exempt user service accounts. CA009 and CA103 use separate, policy-specific location-exception groups. CA600 deliberately has no ordinary location bypass: add legitimate service-account egress to a trusted named location or migrate the account. Every admin, registration, VPN/ZTNA, service-account, and recovery egress must be marked trusted.
 
+CA201 gives guests a 7-day sign-in frequency and non-persistent browser sessions. It was 12 hours until 3.9.1, which re-prompted guests who work in a customer's Teams for MFA several times a day and pushed tenants into per-user exclusions. Do not exclude individual guests from CA201: lengthen the interval for the tenant instead.
+
 CA010 sets internal users to a 14-day sign-in frequency at IP-based trusted locations. CA012 applies a 24-hour frequency outside trusted locations. Both disable persistent browser sessions. The location scopes are mutually exclusive so the 24-hour policy cannot override the trusted-location interval. Treat both values as documented starting points and tune them only after reviewing user experience, network egress, application behavior, and report-only evidence. Temporary user-based service accounts are excluded and remain governed by CA600 while they are migrated to workload identities.
 
 ### Country restriction and travel

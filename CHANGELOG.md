@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.1 — 2026-11-27
+
+- Lengthened CA201's guest sign-in frequency from 12 hours to 7 days. The 12-hour interval re-prompted guests who live in a customer's Teams for MFA several times a day (seen in a customer tenant as repeated 50079/70043 failures) and was being worked around with per-user exclusions. Non-persistent browser sessions are unchanged.
+
 ## 3.9.0 — 2026-11-23
 
 - Added CA013 and `MSP-CA-Include-Travellers`: travellers leave CA011 but stay limited to the allowed countries plus a tenant-owned `SHOOTHILL-CA-Travel-Countries-Operator-Defined` location, instead of losing country restriction entirely. `MSP-CA-Exclude-CountryRestriction` stays as the full bypass for both.

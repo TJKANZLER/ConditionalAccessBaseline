@@ -540,11 +540,13 @@ $policies += New-Policy -DisplayName 'MSP-CA200-Guests-Require-MFA' `
     -Conditions (New-Conditions -Users (New-UserScope Guests -ExcludeGroups @($allGroup))) `
     -GrantControls (New-Grant -BuiltInControls @('mfa'))
 
+# Seven days, not 12 hours: guests who live in a customer's Teams were re-prompted for MFA several
+# times a day and ended up as per-user exclusions. Non-persistent browser sessions stay.
 $policies += New-Policy -DisplayName 'MSP-CA201-Guests-Session-Hardening' `
     -Conditions (New-Conditions -Users (New-UserScope Guests -ExcludeGroups @($allGroup))) `
     -SessionControls ([ordered]@{
         signInFrequency = [ordered]@{
-            value = 12; type = 'hours'; authenticationType = 'primaryAndSecondaryAuthentication';
+            value = 7; type = 'days'; authenticationType = 'primaryAndSecondaryAuthentication';
             frequencyInterval = 'timeBased'; isEnabled = $true
         }
         persistentBrowser = [ordered]@{ mode = 'never'; isEnabled = $true }
