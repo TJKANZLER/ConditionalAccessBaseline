@@ -29,7 +29,8 @@ For What If tests, select a concrete resource application rather than an aggrega
 | Device registration dependency | Exercise the documented device-registration flow | CA005 does not block Device Registration Service |
 | Authentication transfer | Attempt the Outlook desktop-to-mobile authentication-transfer workflow | CA006 reports block |
 | Authentication-transfer exception | Add a test identity temporarily to `MSP-CA-Exclude-AuthenticationTransfer` and repeat | CA006 does not apply; remove the test membership immediately |
-| Security-info registration, trusted | Register a method using TAP through a trusted office or VPN/ZTNA exit | CA003 requires MFA strength; CA009 does not block |
+| Security-info registration, trusted | Register a first method with no TAP through a trusted office or VPN/ZTNA exit | CA003 does not apply (trusted locations exempt); CA009 does not block |
+| Security-info registration, off-site with TAP | Register a method using TAP from a nontrusted network with the test account in `MSP-CA-Exclude-RegistrationLocation` | CA003 requires MFA strength and the TAP satisfies it |
 | Security-info registration, untrusted | Attempt security-info registration from a deliberately nontrusted network | CA009 reports block |
 | Device registration | Register or join a test device | CA004 reports MFA requirement without creating an enrollment deadlock |
 | Guest MFA | B2B collaboration guest accesses a normal permitted application | CA200 reports MFA while supported external MFA/OTP remains usable |

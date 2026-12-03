@@ -7,7 +7,14 @@
       "all"
     ],
     "platforms": null,
-    "locations": null,
+    "locations": {
+      "includeLocations": [
+        "All"
+      ],
+      "excludeLocations": [
+        "AllTrusted"
+      ]
+    },
     "devices": null,
     "authenticationFlows": null,
     "applications": {

@@ -17,7 +17,7 @@ All 39 policies start Report-only in six standard rollout packages.
 |---|---|---|
 | CA001 | Block legacy authentication | Legacy-client remediation |
 | CA002 | Require MFA for internal users | MFA registration; user service and resource accounts excluded |
-| CA003 | Require MFA for security-info registration | Temporary Access Pass |
+| CA003 | Require MFA for security-info registration outside trusted locations | Temporary Access Pass for off-site registration |
 | CA004 | Require MFA for device registration | Enrollment testing |
 | CA005 | Block device-code flow | CLI and Teams-device inventory |
 | CA006 | Block authentication transfer | Outlook/mobile transfer workflow inventory |

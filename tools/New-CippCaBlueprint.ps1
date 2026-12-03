@@ -415,9 +415,12 @@ $policies += New-Policy -DisplayName 'MSP-CA002-Global-Require-MFA' `
     -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeMfa, $resourceAccounts))) `
     -GrantControls (New-Grant -Operator AND -AuthenticationStrength $mfaStrength)
 
+# Trusted locations are exempt so staff can register their first method on site without a TAP
+# (the previous behaviour of most inherited tenants). Off-site registration still needs MFA or a TAP.
 $policies += New-Policy -DisplayName 'MSP-CA003-Global-Protect-SecurityInfoRegistration' `
     -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeRegistration)) `
-        -Applications (New-ApplicationsScope -IncludeApplications @() -IncludeUserActions @('urn:user:registersecurityinfo'))) `
+        -Applications (New-ApplicationsScope -IncludeApplications @() -IncludeUserActions @('urn:user:registersecurityinfo')) `
+        -Locations ([ordered]@{ includeLocations = @('All'); excludeLocations = @('AllTrusted') })) `
     -GrantControls (New-Grant -Operator AND -AuthenticationStrength $mfaStrength)
 
 $policies += New-Policy -DisplayName 'MSP-CA004-Global-Protect-DeviceRegistration' `

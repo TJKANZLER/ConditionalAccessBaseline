@@ -165,6 +165,16 @@ if ($mfaInternal.conditions.users.excludeGuestsOrExternalUsers -eq $null) {
     $errors.Add('Internal MFA policy does not exclude guest/external identities; guest policy overlap would result.')
 }
 
+$securityInfoPolicy = $policies | Where-Object displayName -eq 'MSP-CA003-Global-Protect-SecurityInfoRegistration'
+if ('All' -notin @($securityInfoPolicy.conditions.locations.includeLocations) -or
+    'AllTrusted' -notin @($securityInfoPolicy.conditions.locations.excludeLocations)) {
+    $errors.Add('CA003 must exempt trusted locations so on-site staff can register security info without a TAP.')
+}
+if ($securityInfoPolicy.conditions.applications.includeUserActions -notcontains 'urn:user:registersecurityinfo' -or
+    $securityInfoPolicy.grantControls.authenticationStrength.requirementsSatisfied -ne 'mfa') {
+    $errors.Add('CA003 must require MFA strength for the security-info registration user action.')
+}
+
 $guestMfa = $policies | Where-Object displayName -eq 'MSP-CA200-Guests-Require-MFA'
 $guestTypes = [string]$guestMfa.conditions.users.includeGuestsOrExternalUsers.guestOrExternalUserTypes
 if ($guestTypes -match 'serviceProvider') {

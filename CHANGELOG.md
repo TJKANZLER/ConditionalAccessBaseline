@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.2 — 2026-12-03
+
+- CA003 now exempts trusted locations (`excludeLocations: AllTrusted`). New and returning staff can register their first MFA method on site without a TAP, which matches what most inherited tenants already had and removes the registration friction seen in a customer tenant. Off-site registration still needs MFA strength or a TAP, and CA009 still blocks it where enforced.
+- Added validator checks for CA003's trusted-location exemption and MFA-strength grant.
+
 ## 3.9.1 — 2026-11-27
 
 - Lengthened CA201's guest sign-in frequency from 12 hours to 7 days. The 12-hour interval re-prompted guests who live in a customer's Teams for MFA several times a day (seen in a customer tenant as repeated 50079/70043 failures) and was being worked around with per-user exclusions. Non-persistent browser sessions are unchanged.
