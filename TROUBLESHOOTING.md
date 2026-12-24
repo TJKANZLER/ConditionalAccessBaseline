@@ -82,7 +82,7 @@ Microsoft's table "Supported Conditional Access and Intune device compliance pol
 | Require token protection for sign-in sessions | CA307 |
 | Sign-in frequency | CA010, CA012, CA014, CA101, CA201, CA400, CA401 |
 
-When a resource account is signed out, loops or is blocked, check its sign-in log for one of these policies before changing anything else.
+CA300 and CA307 exclude `MSP-CA-Include-ResourceAccounts`, and so do the internal-user sign-in frequency policies CA010, CA012, CA014, CA400 and CA401. CA101 and CA201 target administrators and guests. When a resource account is signed out, loops or is blocked, check its sign-in log for one of these policies; if one applies, first confirm the account is in that group.
 
 ## Rollback evidence
 

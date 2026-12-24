@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.11.0 — 2026-12-24
+
+- CA300 (app protection) and CA307 (token protection) now exclude `MSP-CA-Include-ResourceAccounts`. Microsoft lists both controls as not supported for Teams Rooms and Teams Android devices. CA002 and the other policies that exclude temporary MFA exceptions already excluded the group; CA601 still blocks these accounts outside trusted locations.
+- Relaxed the validator's resource-account parity rule: the group must be excluded wherever the temporary MFA exception is, plus on CA300 and CA307, and nowhere else.
+
 ## 3.10.0 — 2026-12-24
 
 - Excluded CIPP/GDAP `serviceProvider` identities from the 18 internal all-user policies that still applied to them: CA002–CA004, CA009–CA012, CA014, CA300–CA303, CA306, CA307, CA309 and CA400–CA402. The README already said service providers were excluded from human scopes, but only CA001, CA005–CA007 and CA100–CA103 did so. With this change no all-user, administrator or guest policy in the suite applies to service-provider identities.

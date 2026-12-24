@@ -448,11 +448,18 @@ if (-not (Test-Path -LiteralPath $travelLocationPath)) {
 
 # Resource accounts must be excluded exactly where temporary MFA-exception accounts are,
 # so they are never asked for MFA or sign-in frequency, and CA601 must constrain them.
+# CA300 and CA307 are the only two additions: Microsoft lists app protection and token
+# protection as not supported for Teams Rooms and Teams Android devices.
+$resourceAccountOnlyExclusions = @(
+    'MSP-CA300-Mobile-Require-AppProtection'
+    'MSP-CA307-Windows-Require-TokenProtection'
+)
 foreach ($policy in $policies) {
     $excludesMfaException = $mfaExceptionGroupId -in @($policy.conditions.users.excludeGroups)
     $excludesResourceAccounts = $resourceAccountsGroupId -in @($policy.conditions.users.excludeGroups)
-    if ($excludesMfaException -ne $excludesResourceAccounts) {
-        $errors.Add("$($policy.displayName) must exclude MSP-CA-Include-ResourceAccounts wherever it excludes MSP-CA-Exclude-MFA-Temporary, and only there.")
+    $mustExcludeResourceAccounts = $excludesMfaException -or $policy.displayName -in $resourceAccountOnlyExclusions
+    if ($excludesResourceAccounts -ne $mustExcludeResourceAccounts) {
+        $errors.Add("$($policy.displayName) must exclude MSP-CA-Include-ResourceAccounts wherever it excludes MSP-CA-Exclude-MFA-Temporary, plus CA300 and CA307, and only there.")
     }
     if ($resourceAccountsGroupId -in @($policy.conditions.users.includeGroups) -and
         $policy.displayName -ne 'MSP-CA601-ResourceAccounts-Block-Outside-TrustedLocations') {

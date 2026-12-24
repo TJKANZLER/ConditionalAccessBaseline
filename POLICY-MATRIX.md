@@ -38,14 +38,14 @@ All 39 policies start Report-only in six standard rollout packages.
 | CA201 | Harden guest sessions | Guest communications |
 | CA202 | Block ordinary guests from admin portals | Guest-admin allow group |
 | CA203 | Block ordinary guests outside Office 365 (optional) | No legitimate guest use of non-Office 365 resources; `MSP-CA-Allow-GuestAllApps` |
-| CA300 | Require mobile App Protection | Office 365 plus audited protected resource/API IDs |
+| CA300 | Require mobile App Protection | Office 365 plus audited protected resource/API IDs; resource accounts excluded |
 | CA301 | Restrict unmanaged-browser downloads | Exchange/SharePoint restrictions |
 | CA302 | Require compliant Windows native clients | Windows compliance |
 | CA303 | Require compliant macOS native clients | macOS compliance |
 | CA304 | Require compliance for managed iOS users | Managed-mobile include group |
 | CA305 | Require compliance for managed Android users | Managed-mobile include group |
 | CA306 | Require compliant Linux devices | Supported Intune Linux fleet |
-| CA307 | Require Windows token protection | Supported registered native clients; optional Windows App resources declared in extensions |
+| CA307 | Require Windows token protection | Supported registered native clients; optional Windows App resources declared in extensions; resource accounts excluded |
 | CA309 | Monitor M365 browsers through Defender App Control | Defender for Cloud Apps |
 | CA400 | Require MFA every time for medium/high sign-in risk | Entra ID P2 |
 | CA401 | Require remediation for high user risk | Entra ID P2, SSPR/password writeback |

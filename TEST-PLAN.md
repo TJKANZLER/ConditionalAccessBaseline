@@ -83,6 +83,7 @@ The device-registration row changes a tenant setting that covers every user, not
 | Bulk/Autopilot enrollment | Run the tenant's Autopilot, bulk-enrollment or provisioning-package flow with its enrollment account in `MSP-CA-Exclude-Registration` | CA014 does not apply to the excluded account and enrollment completes |
 | Token protection | Supported Windows native clients access Exchange, SharePoint, and Teams Services | CA307 reports bound-token success on supported clients and exposes unbound clients before enforcement |
 | Windows App token protection | Where Windows App is deployed, declare and test Azure Virtual Desktop, Windows 365, and Windows Cloud Login | CA307 includes the declared resources and reports bound-token success without blocking unsupported host registration types |
+| Resource account app and token protection | Teams Rooms on Windows and Teams Android test accounts in `MSP-CA-Include-ResourceAccounts` sign in from the room's trusted egress | CA300 and CA307 do not apply; CA601 does not block |
 
 ## Package 03 — Identity Protection P2
 

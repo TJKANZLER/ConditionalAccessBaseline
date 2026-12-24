@@ -419,6 +419,8 @@ $travelCountriesLocation = [ordered]@{
 }
 # Device-bound resource accounts cannot answer MFA or survive sign-in frequency, so they are
 # excluded wherever temporary MFA-exception accounts are excluded and constrained by CA601.
+# They are also excluded from CA300 and CA307: Microsoft lists app protection and token
+# protection as not supported for Teams Rooms and Teams Android devices.
 $resourceAccounts = $ids.IncludeResourceAccounts
 $intuneEnrollmentAppId = 'd4ebce55-015a-49b5-a083-c84d1797ae8c'
 $invitationAcceptancePortalAppId = '4660504c-45b3-4674-a709-71951a6b0763'
@@ -585,7 +587,7 @@ $policies += New-Policy -DisplayName 'MSP-CA203-Guests-Block-NonOffice365-Apps' 
     -GrantControls (New-Grant -BuiltInControls @('block'))
 
 $policies += New-Policy -DisplayName 'MSP-CA300-Mobile-Require-AppProtection' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeAppProtection)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeAppProtection, $resourceAccounts)) `
         -Applications (New-ApplicationsScope -IncludeApplications $mamProtectedResourceIds) `
         -ClientAppTypes @('mobileAppsAndDesktopClients') `
         -Platforms ([ordered]@{ includePlatforms = @('android', 'iOS'); excludePlatforms = @() })) `
@@ -640,7 +642,7 @@ $policies += New-Policy -DisplayName 'MSP-CA306-Linux-Require-CompliantDevice' `
     -GrantControls (New-Grant -BuiltInControls @('compliantDevice'))
 
 $policies += New-Policy -DisplayName 'MSP-CA307-Windows-Require-TokenProtection' `
-    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeTokenProtection)) `
+    -Conditions (New-Conditions -Users (New-UserScope Internal -ExcludeGroups @($allGroup, $ids.ExcludeTokenProtection, $resourceAccounts)) `
         -Applications (New-ApplicationsScope -IncludeApplications $tokenProtectionResources) `
         -ClientAppTypes @('mobileAppsAndDesktopClients') `
         -Platforms ([ordered]@{ includePlatforms = @('windows'); excludePlatforms = @() })) `
