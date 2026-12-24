@@ -15,6 +15,9 @@ The repository contains 39 Report-only Conditional Access templates, 23 group te
 - If Microsoft Entra Connect is present, confirm its account holds the built-in Directory Synchronization Accounts role.
 - Inventory Teams Rooms and other device-bound resource accounts and their egress; approve membership for `MSP-CA-Include-ResourceAccounts`.
 - Confirm the Microsoft Intune Enrollment service principal (`d4ebce55-015a-49b5-a083-c84d1797ae8c`) exists where Intune is used.
+- Check that **Entra ID → Devices → Overview → Device Settings → Require Multifactor Authentication to register or join devices with Microsoft Entra** is **Yes**, and leave it there. It changes to **No** only when CA004 is enforced (section 5).
+- Name a pilot group of test identities for CA003, CA004 and CA009. Report-only does not evaluate these three, so they are accepted through an enforced pilot (section 4).
+- Tell macOS, iOS and Android users that Report-only compliant-device policies can prompt them for a device certificate (section 4).
 
 ## 2. Import
 
@@ -53,6 +56,26 @@ For each adopted package:
 
 If CIPP reports `Empty Payload. JSON content expected`, stop. Confirm the selected standard resolves actual Conditional Access template RowKeys rather than only a package label, and verify CIPP frontend/API versions match. Re-enable Security Defaults if no replacement CA policies were created.
 
+### Report-only limits
+
+Report-only evidence is incomplete in two ways that Microsoft documents (Microsoft Learn, read 2026-12-24).
+
+**User-action policies are not evaluated.** Microsoft:
+
+> Administrators can evaluate Conditional Access policies in report-only mode, except for items included in the "User Actions" scope.
+
+CA003 and CA009 (Register security information) and CA004 (Register or join devices) are the baseline's user-action policies. In Report-only they produce no results and, like any Report-only policy, give no protection. Accept them through the enforced pilot in `TEST-PLAN.md`, not through report-only evidence.
+
+**Compliant-device policies can still prompt users.** Microsoft:
+
+> Policies in report-only mode that require a compliant device can prompt users on macOS, iOS, and Android devices to select a device certificate during policy evaluation, even though device compliance isn't enforced. These prompts can repeat until the device is compliant.
+
+The baseline's compliant-device policies are CA102, CA111 and CA302–CA306. Of these, CA102, CA111, CA303, CA304 and CA305 cover macOS, iOS or Android. Microsoft's advice is:
+
+> To prevent end users from receiving prompts during sign-in, exclude the Mac, iOS, and Android device platforms from report-only policies that perform device compliance checks.
+
+The templates keep those platforms in scope, so treat the prompts as a known side effect: warn affected users before Package 02 is assigned, or make their devices compliant first.
+
 ## 5. Promotion sequence
 
 | Order | Package | Evidence required before enforcement |
@@ -65,6 +88,24 @@ If CIPP reports `Empty Payload. JSON content expected`, stop. Confirm the select
 | 6 | Restricted Guest Access (optional) | Report-only sign-in logs show no legitimate guest use of non-Office 365 resources, guest invitation redemption and MFA registration still succeed, and approved exceptions are in `MSP-CA-Allow-GuestAllApps` with an owner and expiry |
 
 Promote one standard package at a time. Do not assign packages 3–5 without their named licence and service prerequisites. Package 6 is optional: adopt it only for tenants that share nothing with guests outside Office 365.
+
+### Enforcing CA004 (device registration)
+
+Microsoft (Microsoft Learn, read 2026-12-24):
+
+> If a Conditional Access policy is configured with the Register or join devices user action, set Entra ID > Devices > Overview > Device Settings - Require Multifactor Authentication to register or join devices with Microsoft Entra to No. Otherwise, Conditional Access policies with this user action aren't properly enforced.
+
+- While CA004 is Report-only, keep that tenant setting on **Yes**. A Report-only user-action policy gives no protection.
+- Set it to **No** in the same change that enforces CA004. If CA004 goes back to Report-only, set it back to **Yes**.
+- The companion Standards repository's `intuneRequireMFA` control manages this same toggle. Switch that control and CA004 together.
+
+### Enforcing CA003 and CA009 (security-info registration)
+
+Microsoft (Microsoft Learn, read 2026-12-24):
+
+> Starting July 6, 2026, Conditional Access policies that target Register security information will apply during Windows Hello for Business and macOS Platform SSO credential registration.
+
+CA003 and CA009 both target Register security information, so they also govern Windows Hello for Business and macOS Platform SSO registration. Once enforced, CA009 blocks those registrations outside trusted locations unless the user is in `MSP-CA-Exclude-RegistrationLocation`, and CA003 asks for MFA strength there. Set devices up at a trusted location, or use the exception group with an owner and expiry.
 
 ## 6. Core trusted-location controls
 

@@ -29,10 +29,6 @@ For What If tests, select a concrete resource application rather than an aggrega
 | Device registration dependency | Exercise the documented device-registration flow | CA005 does not block Device Registration Service |
 | Authentication transfer | Attempt the Outlook desktop-to-mobile authentication-transfer workflow | CA006 reports block |
 | Authentication-transfer exception | Add a test identity temporarily to `MSP-CA-Exclude-AuthenticationTransfer` and repeat | CA006 does not apply; remove the test membership immediately |
-| Security-info registration, trusted | Register a first method with no TAP through a trusted office or VPN/ZTNA exit | CA003 does not apply (trusted locations exempt); CA009 does not block |
-| Security-info registration, off-site with TAP | Register a method using TAP from a nontrusted network with the test account in `MSP-CA-Exclude-RegistrationLocation` | CA003 requires MFA strength and the TAP satisfies it |
-| Security-info registration, untrusted | Attempt security-info registration from a deliberately nontrusted network | CA009 reports block |
-| Device registration | Register or join a test device | CA004 reports MFA requirement without creating an enrollment deadlock |
 | Guest MFA | B2B collaboration guest accesses a normal permitted application | CA200 reports MFA while supported external MFA/OTP remains usable |
 | Guest session | Guest uses a browser after the configured session interval | CA201 reports the hardened session controls |
 | Guest admin portal | Ordinary guest opens a concrete Microsoft admin resource | CA202 reports block |
@@ -48,6 +44,20 @@ For What If tests, select a concrete resource application rather than an aggrega
 | Directory synchronization | Confirm normal Entra Connect synchronization and inspect applicable policies | Built-in Directory Synchronization Accounts role is excluded from all-user scopes |
 
 Core is accepted only when both trusted and deliberately untrusted location tests pass and every tenant location marked **Trusted** has a current owner and valid public CIDR inventory.
+
+### Package 01 — enforced pilot for CA003, CA004 and CA009
+
+These three policies are scoped to user actions, which Report-only does not evaluate (`DEPLOYMENT.md` section 4). They never produce a report-only result, so test them enforced for a pilot group instead: deploy an enabled copy of the policy whose only change is that it includes the pilot group instead of all users, run the rows below, then remove the copy. The baseline policy stays Report-only until its rows pass.
+
+| Scenario | Test path | Expected result |
+|---|---|---|
+| Security-info registration, trusted | Pilot user registers a first method with no TAP through a trusted office or VPN/ZTNA exit | Registration succeeds: CA003 does not apply (trusted locations exempt) and CA009 does not block |
+| Security-info registration, untrusted | Pilot user attempts security-info registration from a deliberately nontrusted network | CA009 blocks the registration |
+| Security-info registration, off-site with TAP | Pilot user in `MSP-CA-Exclude-RegistrationLocation` registers a method using TAP from a nontrusted network | CA009 does not apply; CA003 requires MFA strength and the TAP satisfies it |
+| Windows Hello for Business or macOS Platform SSO, untrusted | Pilot user sets up Windows Hello for Business or Platform SSO from a nontrusted network | CA009 blocks the credential registration; it does not block from a trusted location or with the user in `MSP-CA-Exclude-RegistrationLocation` |
+| Device registration | With the tenant setting **Require Multifactor Authentication to register or join devices with Microsoft Entra** set to **No** for the test window, pilot user registers or joins a test device | CA004 requires MFA and no enrollment deadlock results |
+
+The device-registration row changes a tenant setting that covers every user, not only the pilot group. Keep the window short and end it by either enforcing CA004 for all users or setting it back to **Yes** (`DEPLOYMENT.md` section 5).
 
 ## Package 02 — Privileged, Endpoint and App Protection
 
@@ -67,6 +77,7 @@ Core is accepted only when both trusted and deliberately untrusted location test
 | Unmanaged browser | Noncompliant device accesses Exchange Online and SharePoint Online | CA301 allows restricted web access and blocks downloads through service-side restrictions |
 | Desktop compliance | Windows, macOS, and Linux users test compliant and noncompliant devices | CA302, CA303, and CA306 report the correct per-platform result |
 | Managed mobile compliance | User in the managed-mobile include group tests compliant and noncompliant iOS/Android devices | CA304 or CA305 reports the correct result |
+| Report-only device prompts | macOS, iOS and Android test users on noncompliant devices sign in while Package 02 is Report-only | Any device-certificate prompt is recorded as the documented Report-only side effect (`DEPLOYMENT.md` section 4), not as a policy failure |
 | Enrollment bootstrap | Enroll a new supported device | Intune and Intune Enrollment exclusions prevent a circular compliance dependency |
 | Enrollment re-authentication | Enroll a device with a user who completed MFA minutes earlier | CA014 reports a fresh MFA prompt (sign-in frequency every time) |
 | Bulk/Autopilot enrollment | Run the tenant's Autopilot, bulk-enrollment or provisioning-package flow with its enrollment account in `MSP-CA-Exclude-Registration` | CA014 does not apply to the excluded account and enrollment completes |
@@ -130,7 +141,7 @@ CA011 and CA013 are accepted for enforcement, as a pair, only when the country l
 
 An adopted package can be enforced only when:
 
-1. every applicable row passes in Report-only;
+1. every applicable row passes in Report-only, and every enforced-pilot row passes for CA003, CA004 and CA009, which Report-only does not evaluate;
 2. exclusions are empty or have an owner, approval, expiry, and remediation action;
 3. report-only results have been reviewed for at least the agreed observation period;
 4. support communications and rollback ownership are confirmed;
