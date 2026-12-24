@@ -203,9 +203,19 @@ $adminRoleTemplateIds = @(
 )
 
 function New-AllExternalUsersObject {
+    param(
+        # Adds CIPP/GDAP service-provider identities to the guest and external types.
+        # Use it only for exclusions: a guest policy must never include serviceProvider.
+        [switch]$WithServiceProviders
+    )
+
+    $guestOrExternalUserTypes = 'internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser'
+    if ($WithServiceProviders) {
+        $guestOrExternalUserTypes += ',serviceProvider'
+    }
     [ordered]@{
         '@odata.type'            = '#microsoft.graph.conditionalAccessGuestsOrExternalUsers'
-        guestOrExternalUserTypes = 'internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser'
+        guestOrExternalUserTypes = $guestOrExternalUserTypes
         externalTenants          = [ordered]@{
             '@odata.type' = '#microsoft.graph.conditionalAccessAllExternalTenants'
             membershipKind = 'all'
@@ -249,9 +259,11 @@ function New-UserScope {
             $users.excludeGuestsOrExternalUsers = New-ServiceProviderUsersObject
         }
         'Internal' {
+            # Internal means members only: every guest and external type is excluded, and so are
+            # CIPP/GDAP service providers, exactly as the AllHuman scope excludes them.
             $users.includeUsers = @('All')
             $users.excludeRoles = @($directorySynchronizationAccountsRoleTemplateId)
-            $users.excludeGuestsOrExternalUsers = New-AllExternalUsersObject
+            $users.excludeGuestsOrExternalUsers = New-AllExternalUsersObject -WithServiceProviders
         }
         'Guests' {
             $users.includeGuestsOrExternalUsers = New-AllExternalUsersObject

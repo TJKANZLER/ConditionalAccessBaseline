@@ -6,7 +6,7 @@ All policies begin Report-only in Packages 01–06. Promote a package only after
 
 Deploy to every managed P1 tenant. It blocks legacy authentication, device-code phishing, and authentication transfer; requires internal and guest MFA; protects security-info/device registration; hardens internal and guest sessions; blocks ordinary guests from admin portals; and applies trusted-location guardrails to high-risk identities and workflows.
 
-CA005 excludes Device Registration Service. CA006 uses a separate empty-by-default authentication-transfer exception group. CA003 exempts trusted locations, so staff can register their first method on site without a TAP; off site, TAP is the supported registration bootstrap. CIPP/GDAP service-provider identities are excluded from guest scope.
+CA005 excludes Device Registration Service. CA006 uses a separate empty-by-default authentication-transfer exception group. CA003 exempts trusted locations, so staff can register their first method on site without a TAP; off site, TAP is the supported registration bootstrap. CIPP/GDAP service-provider identities are outside guest scope and are excluded from every all-user and administrator policy in every package.
 
 CA009 restricts security-info registration, CA103 restricts administrators, and CA600 constrains MFA-exempt user service accounts. CA009 and CA103 use separate, policy-specific location-exception groups. CA600 deliberately has no ordinary location bypass: add legitimate service-account egress to a trusted named location or migrate the account. Every admin, registration, VPN/ZTNA, service-account, and recovery egress must be marked trusted.
 

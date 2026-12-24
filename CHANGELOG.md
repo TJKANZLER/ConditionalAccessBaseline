@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.10.0 — 2026-12-24
+
+- Excluded CIPP/GDAP `serviceProvider` identities from the 18 internal all-user policies that still applied to them: CA002–CA004, CA009–CA012, CA014, CA300–CA303, CA306, CA307, CA309 and CA400–CA402. The README already said service providers were excluded from human scopes, but only CA001, CA005–CA007 and CA100–CA103 did so. With this change no all-user, administrator or guest policy in the suite applies to service-provider identities.
+- Added a validator check that every policy targeting all users excludes `serviceProvider` for all external tenants.
+
 ## 3.9.3 — 2026-12-24
 
 No policy changes: the generated templates are identical to 3.9.2.

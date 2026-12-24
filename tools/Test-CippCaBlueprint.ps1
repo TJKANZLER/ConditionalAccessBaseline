@@ -195,6 +195,17 @@ foreach ($policy in $policies | Where-Object { $_.conditions.users.includeUsers 
     }
 }
 
+# CIPP/GDAP: service-provider identities must stay outside every all-user scope, for every
+# external tenant, so no all-user policy can interrupt delegated administration.
+foreach ($policy in $policies | Where-Object { $_.conditions.users.includeUsers -contains 'All' }) {
+    $excludedExternalUsers = $policy.conditions.users.excludeGuestsOrExternalUsers
+    $excludedExternalTypes = @(([string]$excludedExternalUsers.guestOrExternalUserTypes -split ',').Trim())
+    if ('serviceProvider' -notin $excludedExternalTypes -or
+        $excludedExternalUsers.externalTenants.membershipKind -ne 'all') {
+        $errors.Add("$($policy.displayName) targets all users without excluding CIPP/GDAP serviceProvider identities.")
+    }
+}
+
 $mfaInternal = $policies | Where-Object displayName -eq 'MSP-CA002-Global-Require-MFA'
 if ($mfaInternal.conditions.users.excludeGuestsOrExternalUsers -eq $null) {
     $errors.Add('Internal MFA policy does not exclude guest/external identities; guest policy overlap would result.')

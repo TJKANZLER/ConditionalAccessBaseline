@@ -32,7 +32,7 @@ Every package remains Report-only until its readiness gate is satisfied. CA011 a
 - CA013 keeps travellers country-restricted: `MSP-CA-Include-Travellers` leaves CA011 for CA013, which allows the allowed countries plus the tenant-owned `SHOOTHILL-CA-Travel-Countries-Operator-Defined` location.
 - Device-bound resource accounts (Teams Rooms and similar) use `MSP-CA-Include-ResourceAccounts`: excluded wherever temporary MFA exceptions are, and blocked outside trusted locations by CA601.
 - CA014 requires MFA every time for Microsoft Intune Enrollment.
-- CIPP/GDAP `serviceProvider` identities are excluded from human and guest scopes.
+- CIPP/GDAP `serviceProvider` identities are excluded from every all-user and administrator scope and are never included in a guest scope, so no all-user, administrator or guest policy applies to them. The validator enforces the all-user exclusion.
 - CA100–CA103 target Microsoft's 14 recommended built-in roles plus the empty-by-default `MSP-CA-Include-PrivilegedUsers` group for custom, administrative-unit-scoped, and other privileged identities.
 - CA110 requires phishing-resistant MFA and CA111 requires compliant browser devices for the empty-by-default `MSP-CA-Include-HighValueUsers` group. Populate it with finance, payroll, executive, legal, and other high-impact identities only after method and device readiness is proven.
 - CA102 requires compliant devices for administrators on Windows, macOS, iOS, Android, and Linux.
@@ -83,6 +83,6 @@ PowerShell 7 or later is required; both scripts declare `#Requires -Version 7.0`
 ./tools/Test-CippCaBlueprint.ps1
 ```
 
-The validator checks counts, JSON parsing, Report-only state, group and named-location mappings, the emergency-access exclusion on every user-scoped policy, dedicated exception ownership, service-account scoping, complete and non-overlapping package membership, Core country-restriction coverage, internal and guest session controls, CA003's exact authentication strength, privileged/high-value-user coverage, all supported admin platforms, CA300 protected-resource extensions, CA401's required remediation/authentication-strength relationship, directory-sync exclusion, Device Registration Service exclusion, authentication-transfer coverage, token-protection scope, preview-field absence, and retired approved-client-app controls.
+The validator checks counts, JSON parsing, Report-only state, group and named-location mappings, the emergency-access exclusion on every user-scoped policy, dedicated exception ownership, service-account scoping, complete and non-overlapping package membership, Core country-restriction coverage, internal and guest session controls, CA003's exact authentication strength, privileged/high-value-user coverage, all supported admin platforms, CA300 protected-resource extensions, CA401's required remediation/authentication-strength relationship, directory-sync exclusion, service-provider exclusion on every all-user policy, Device Registration Service exclusion, authentication-transfer coverage, token-protection scope, preview-field absence, and retired approved-client-app controls.
 
 Review the baseline quarterly and whenever Microsoft changes Conditional Access behavior, licensing, supported token-protection resources, or CIPP's template schema.
