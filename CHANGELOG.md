@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.9.3 — 2026-12-24
+
+No policy changes: the generated templates are identical to 3.9.2.
+
+- The validator now prints every error instead of only the first, and checks that every user-scoped policy excludes `MSP-CA-Exclude-All-EmergencyAccess` (only the workload-identity policies CA500 and CA501 have no user scope), that CA201 keeps its 7-day sign-in frequency, and that CA003 uses exactly the built-in Multifactor authentication strength.
+- Both scripts declare `#Requires -Version 7.0` and resolve `-RepositoryRoot` to an absolute path. A relative root made the validator report `MigrationTable.json` as non-template JSON, and made the generator fail when PowerShell's location was not the process working directory.
+- CI now fails when regeneration leaves untracked files, not only modified ones.
+- Corrected the documentation: PowerShell 7 is required, not recommended; the benchmark's package and group counts (six and 23); the missing Package 06 row in the deployment promotion table; the full list of `AllTrusted` policies (CA003, CA009, CA010, CA012, CA103, CA501, CA600, CA601) in the README, deployment runbook and troubleshooting guide; the CA100 test row, moved to Package 02; the source-mapping Registration row; and CA011 and CA013, now described as a coupled pair promoted together instead of CA011 being individually gated.
+- Documented that Report-only does not evaluate the user-action policies CA003, CA004 and CA009. The test plan replaces their report-only rows with an enforced pilot for a pilot group.
+- Documented three more Microsoft behaviours: Report-only compliant-device policies can prompt macOS, iOS and Android users for a device certificate; the tenant setting that requires MFA to register or join devices must change to No when CA004 is enforced, together with the Standards `intuneRequireMFA` control; and CA003 and CA009 also apply to Windows Hello for Business and macOS Platform SSO registration.
+- Documented that Microsoft lists app protection, token protection and sign-in frequency as not supported for Teams Rooms and Teams Android devices, with the baseline policies that use each control.
+
 ## 3.9.2 — 2026-12-03
 
 - CA003 now exempts trusted locations (`excludeLocations: AllTrusted`). New and returning staff can register their first MFA method on site without a TAP, which matches what most inherited tenants already had and removes the registration friction seen in a customer tenant. Off-site registration still needs MFA strength or a TAP, and CA009 still blocks it where enforced.
