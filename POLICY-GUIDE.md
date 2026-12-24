@@ -1,6 +1,6 @@
 # Operator policy guide
 
-All policies begin Report-only in Packages 01–06. Promote a package—or an individually gated policy such as CA011—only after its readiness gate in `Config/PolicyPackages.psd1` is satisfied.
+All policies begin Report-only in Packages 01–06. Promote a package only after its readiness gate in `Config/PolicyPackages.psd1` is satisfied. Within Package 01, CA011 and CA013 are a coupled pair with their own country-restriction readiness steps in `DEPLOYMENT.md`; promote the two together, never CA011 on its own.
 
 ## 01 — Core Identity and External Access P1
 

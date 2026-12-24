@@ -7,7 +7,7 @@ The suite maps security objectives to explicit production paths by licence and o
 | Legacy authentication | Microsoft Conditional Access templates | One all-human block policy |
 | Internal MFA | Microsoft Zero Trust and CA planning | One all-resource authentication-strength policy |
 | Directory synchronization | Microsoft hybrid-identity CA guidance and built-in roles | Exclude stable Directory Synchronization Accounts role ID from all-user scopes |
-| Registration | Microsoft registration and TAP guidance | Separate security-info and device-registration policies with TAP as bootstrap |
+| Registration | Microsoft registration and TAP guidance | Separate security-info and device-registration policies. Security-info registration needs MFA strength only outside trusted locations, so a first method can be registered on site without a TAP and TAP is the off-site bootstrap; a separate policy blocks it outside trusted locations. Device registration needs MFA strength everywhere |
 | Device-code phishing | Microsoft authentication-flow guidance | Block device-code flow but exclude Entra Device Registration Service |
 | Authentication transfer | Microsoft authentication-flow guidance | Block authentication transfer with a dedicated, empty-by-default exception group |
 | Internal user sessions | Microsoft Conditional Access session-control and location guidance | Mutually exclusive 14-day trusted-location and 24-hour untrusted-location sign-in frequencies, with nonpersistent browser sessions in both scopes |

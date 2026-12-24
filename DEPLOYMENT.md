@@ -62,12 +62,24 @@ If CIPP reports `Empty Payload. JSON content expected`, stop. Confirm the select
 | 3 | Identity Protection P2 | Licensing, SSPR, risk detections, and help-desk remediation pass |
 | 4 | Workload Identity Premium | Licensing and all service-principal execution locations are verified |
 | 5 | Defender and Purview Advanced | Defender integration and Purview/HR/legal response are operational |
+| 6 | Restricted Guest Access (optional) | Report-only sign-in logs show no legitimate guest use of non-Office 365 resources, guest invitation redemption and MFA registration still succeed, and approved exceptions are in `MSP-CA-Allow-GuestAllApps` with an owner and expiry |
 
-Promote one standard package at a time. Do not assign packages 3–5 without their named licence and service prerequisites.
+Promote one standard package at a time. Do not assign packages 3–5 without their named licence and service prerequisites. Package 6 is optional: adopt it only for tenants that share nothing with guests outside Office 365.
 
 ## 6. Core trusted-location controls
 
-The Core package protects administrators, security-info registration, and MFA-exempt user service accounts without restricting ordinary remote users. Before enforcement:
+Eight policies use trusted locations through the `AllTrusted` selector. Seven are in the Core package:
+
+| Policy | How it uses trusted locations |
+|---|---|
+| CA003 | Security-info registration needs MFA strength only outside trusted locations |
+| CA009 | Blocks security-info registration outside trusted locations |
+| CA010, CA012 | Internal sign-in frequency is 14 days at trusted locations (CA010) and 24 hours everywhere else (CA012) |
+| CA103 | Blocks administrators outside trusted locations |
+| CA600 | Blocks MFA-exempt user service accounts outside trusted locations |
+| CA601 | Blocks resource accounts outside trusted locations |
+
+CA501 in Package 04 blocks workload identities outside trusted locations with the same selector. CA011 and CA013 do not use `AllTrusted`; they use the operator-owned country locations (section 7). None of these closes the network to ordinary remote users. Before enforcement:
 
 - verify each named location is marked trusted;
 - test every office, VPN/ZTNA exit, and recovery path;
@@ -78,13 +90,13 @@ The Core package protects administrators, security-info registration, and MFA-ex
 - create or update tenant-specific named locations in **CIPP → Tenant → Conditional Access → Named Locations** and mark only approved IP-based locations as trusted;
 - keep a rollback administrator signed in while each location policy is promoted.
 
-The policies use the portable `AllTrusted` selector. A stale or overly broad location marked trusted therefore weakens all three Core location controls. Remove the trusted flag from obsolete entries before enforcement.
+`AllTrusted` is portable, but it means every location the tenant marks trusted. A stale or overly broad trusted location therefore weakens all eight policies at once: it widens where CA009, CA103, CA501, CA600 and CA601 allow access, where CA003 stops asking for MFA on security-info registration, and where CA010's 14-day interval replaces CA012's 24 hours. Remove the trusted flag from obsolete entries before enforcement.
 
-CA009 and CA103 have separate exception groups. CA600 has no ordinary location exception because it is the compensating control for accounts temporarily exempted from MFA. Do not place a normal account in multiple exception groups to manufacture a composite bypass.
+CA009 and CA103 have separate exception groups. CA600 has no ordinary location exception because it is the compensating control for accounts temporarily exempted from MFA; CA601 has none either. Do not place a normal account in multiple exception groups to manufacture a composite bypass.
 
 ## 7. Core country-restriction readiness
 
-CA011 is part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` for every tenant. Leave CA011 Report-only until:
+CA011 and CA013 are part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` for every tenant. They are a coupled pair: `MSP-CA-Include-Travellers` is excluded from CA011 and restricted only by CA013. Enforce them in the same change; with CA011 enforced alone, travellers have no enforced country restriction. Leave both Report-only until:
 
 1. Create a country-based named location with the exact display name `SHOOTHILL-CA-Allowed-Countries-Operator-Defined`.
 2. Populate every country where the tenant permits ordinary-user sign-in.
@@ -92,7 +104,7 @@ CA011 is part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` for ever
 3. Inventory cloud VPN, secure web gateway, proxy, mobile carrier, and disaster-recovery egress. Entra evaluates the public egress IP's country, not physical user presence.
 4. Make an explicit decision for unknown countries/regions; excluding unknown locations from the allowed set is the safer default.
 5. Record ownership, review cadence, travel handling, emergency recovery, and the approval path for `MSP-CA-Exclude-CountryRestriction`.
-6. Run the country-restriction test section in `TEST-PLAN.md` while CA011 remains Report-only.
+6. Run the country-restriction test section in `TEST-PLAN.md` while CA011 and CA013 remain Report-only.
 7. Promote only after permitted, denied, travelling-user, proxy/VPN, and exception cases all match the approved model.
 
 CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list.

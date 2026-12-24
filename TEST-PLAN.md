@@ -1,6 +1,6 @@
 # Conditional Access acceptance test plan
 
-Run this plan after import, after any policy change, and before promoting each package from Report-only. Packages 01–06 are the standard rollout (06 is optional); CA011 within Package 01 remains Report-only until its tenant country and travel tests pass. Use dedicated test identities and devices; never use an emergency-access account for normal administration.
+Run this plan after import, after any policy change, and before promoting each package from Report-only. Packages 01–06 are the standard rollout (06 is optional); CA011 and CA013 within Package 01 remain Report-only until the tenant country and travel tests pass, and are promoted together. Use dedicated test identities and devices; never use an emergency-access account for normal administration.
 
 Record for every test:
 
@@ -37,7 +37,7 @@ For What If tests, select a concrete resource application rather than an aggrega
 | Guest session | Guest uses a browser after the configured session interval | CA201 reports the hardened session controls |
 | Guest admin portal | Ordinary guest opens a concrete Microsoft admin resource | CA202 reports block |
 | Approved guest administrator | Approved test guest is placed in `MSP-CA-Allow-GuestAdminPortals` and repeats | CA202 does not apply; admin protection is tested separately |
-| Administrator, trusted | Each targeted role signs in from a trusted egress | CA100 reports phishing-resistant MFA; CA103 does not block |
+| Administrator, trusted | Each targeted role signs in from a trusted egress | CA103 does not block |
 | Administrator, untrusted | A targeted test administrator signs in from a nontrusted network | CA103 reports block |
 | MFA-exempt service account, trusted | Test account in `MSP-CA-Exclude-MFA-Temporary` signs in from its approved egress | CA600 does not block |
 | MFA-exempt service account, untrusted | The same account signs in from a nontrusted source | CA600 reports block |
@@ -54,6 +54,7 @@ Core is accepted only when both trusted and deliberately untrusted location test
 | Scenario | Test path | Expected result |
 |---|---|---|
 | Admin method | Targeted administrator uses phishing-resistant and non-phishing-resistant methods | CA100 accepts only the phishing-resistant method |
+| Admin method, every role | Each targeted role signs in from a trusted egress | CA100 reports phishing-resistant MFA |
 | Built-in admin device | Targeted administrator uses compliant and noncompliant Windows and macOS devices | CA102 accepts only compliant devices |
 | Mobile/Linux admin device | Targeted administrator uses compliant and noncompliant iOS, Android, and Linux devices | CA102 accepts only compliant devices on every supported platform |
 | Declared privileged user | User without one of the 14 built-in role assignments is added to `MSP-CA-Include-PrivilegedUsers` | CA100–CA103 apply exactly as they do to a role-targeted administrator |
@@ -108,11 +109,11 @@ Core is accepted only when both trusted and deliberately untrusted location test
 
 ## Package 01 — Country Restriction Readiness
 
-CA011 deploys in Report-only with the Core package. Before enforcement, create the exact tenant-owned named location `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` and populate its approved countries.
+CA011 and CA013 deploy in Report-only with the Core package and are enforced together, because travellers are excluded from CA011 and restricted only by CA013. Before enforcement, create the exact tenant-owned named location `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` and populate its approved countries.
 
 | Scenario | Test path | Expected result |
 |---|---|---|
-| Initial deployment | Inspect CA011 after the Core package run | CA011 exists in Report-only |
+| Initial deployment | Inspect CA011 and CA013 after the Core package run | Both exist in Report-only |
 | Allowed country | Internal test user signs in from each approved operating country | CA011 does not block |
 | Disallowed country | Internal test user signs in through a controlled egress outside the approved list | CA011 reports block |
 | Unknown location | Exercise the tenant's approved unknown-country test path | Result matches the documented `includeUnknownCountriesAndRegions` decision |
@@ -123,7 +124,7 @@ CA011 deploys in Report-only with the Core package. Before enforcement, create t
 | Full country bypass | Add a test user temporarily to `MSP-CA-Exclude-CountryRestriction` and repeat the denied path | Neither CA011 nor CA013 applies; membership is removed and the time-bound exception record is retained |
 | Emergency recovery | Test both emergency-access accounts from outside the approved list | CA011 does not apply and emergency-use monitoring records the sign-in |
 
-CA011 is accepted for enforcement only when the country list has an owner and review date, permitted and denied paths pass, unknown-location behavior is deliberate, and travel/recovery processes are operational.
+CA011 and CA013 are accepted for enforcement, as a pair, only when the country list has an owner and review date, permitted and denied paths pass, unknown-location behavior is deliberate, and travel/recovery processes are operational.
 
 ## Promotion and rollback acceptance
 

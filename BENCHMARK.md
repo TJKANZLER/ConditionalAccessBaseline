@@ -16,7 +16,7 @@ The comparison is architectural, not a claim that every policy from every projec
 | Area | This repository | Stronger peer capability | Assessment |
 |---|---|---|---|
 | CIPP portability | Stable placeholder IDs, group templates, migration mapping, and exact package membership | Kenneth and Aollivierre also ship import mappings and broader supporting artifacts | Strong, with fewer tenant objects to maintain |
-| Deployment structure | Five non-overlapping standard packages, with country restriction staged Report-only inside Core until its readiness gate passes | Alex provides multiple P1/P2 policy-set variants | Strong for a standardized MSP service with geographic protection present by default but safely staged |
+| Deployment structure | Six non-overlapping standard packages (the sixth optional), with country restriction staged Report-only inside Core until its readiness gate passes | Alex provides multiple P1/P2 policy-set variants | Strong for a standardized MSP service with geographic protection present by default but safely staged |
 | Policy safety | Every policy is Report-only; emergency access, directory sync, GDAP, registration, and enrollment dependencies are checked | Microsoft provides broader governance guidance and What If/workbook tooling | Strong static safety; tenant-side evidence remains an operator responsibility |
 | Determinism | One generator produces every policy, group, and migration mapping; CI rejects drift | Peer repositories primarily contain exported artifacts or broad script collections | Strong |
 | Policy breadth | 39 production policies covering P1, Intune, P2, workload, Defender, Purview, high-value identities, location-aware internal sessions, Core country and travel restriction, resource accounts, and optional guest confinement | Kenneth has 49 CA policies; Alex has a 59-policy library; Aollivierre includes 44 CA policies plus supporting Intune/location artifacts | Intentionally smaller, with tenant-specific country values kept outside the portable policy payload |
@@ -29,7 +29,7 @@ The comparison is architectural, not a claim that every policy from every projec
 ## What this repository does better
 
 1. **It is a deployable service definition, not a policy dump.** Every shipped policy belongs to exactly one activation package, and every package has a readiness gate.
-2. **It limits cross-tenant object debt without sharing unrelated bypasses.** Twenty purpose-specific groups cover the suite; the registration and administrator location exceptions remain separate because collapsing them widened access unnecessarily.
+2. **It limits cross-tenant object debt without sharing unrelated bypasses.** Twenty-three purpose-specific groups cover the suite; the registration and administrator location exceptions remain separate because collapsing them widened access unnecessarily.
 3. **It prevents known portability and lockout regressions in code.** The validator checks emergency-access mappings, Directory Synchronization Accounts, CIPP/GDAP scope, Device Registration Service, token-protection resources, authentication transfer, retired grants, and package completeness.
 4. **It has one declared production path.** Mutually exclusive device models, inert placeholders, and preview-only policies are not mixed into the selectable catalog.
 5. **It separates licence boundaries without calling security controls optional.** P2, Workload ID Premium, Defender, and Purview controls are production packages with explicit gates.

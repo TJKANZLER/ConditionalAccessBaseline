@@ -19,7 +19,7 @@ Package membership is defined in [Config/PolicyPackages.psd1](Config/PolicyPacka
 | `SHOOTHILL-CA-05-Defender-and-Purview-Advanced` | Standard | 2 | Defender App Control plus Purview/HR/legal governance |
 | `SHOOTHILL-CA-06-Restricted-Guest-Access` | Standard (optional) | 1 | No legitimate guest use outside Office 365; redemption and guest MFA registration tested |
 
-Every package remains Report-only until its readiness gate is satisfied. CA011 is created with Package 01 for every tenant, but must not be enforced until its tenant-owned country list, travel model, and exception governance are validated.
+Every package remains Report-only until its readiness gate is satisfied. CA011 and CA013 are created with Package 01 for every tenant, but must not be enforced until the tenant-owned country lists, travel model, and exception governance are validated. They are a coupled pair and are enforced together: travellers are excluded from CA011 and restricted only by CA013.
 
 ## Safety and portability decisions
 
@@ -37,7 +37,7 @@ Every package remains Report-only until its readiness gate is satisfied. CA011 i
 - CA110 requires phishing-resistant MFA and CA111 requires compliant browser devices for the empty-by-default `MSP-CA-Include-HighValueUsers` group. Populate it with finance, payroll, executive, legal, and other high-impact identities only after method and device readiness is proven.
 - CA102 requires compliant devices for administrators on Windows, macOS, iOS, Android, and Linux.
 - CA307 targets supported Windows native-client resources: Exchange Online, SharePoint Online, and Microsoft Teams Services. `PolicyExtensions.psd1` can add Azure Virtual Desktop, Windows 365, and Windows Cloud Login together where Windows App is deployed. It never targets browsers or the whole Office 365 bundle.
-- CA009, CA103, and CA600 use trusted locations for registration, administrators, and MFA-exempt user service accounts without imposing a closed-network model on ordinary remote users.
+- Eight policies use trusted locations through `AllTrusted`: CA003 (security-info registration needs MFA strength only outside them), CA009 (blocks security-info registration outside them), CA010 and CA012 (14-day sign-in frequency inside, 24 hours outside), and CA103, CA501, CA600 and CA601 (block administrators, workload identities, MFA-exempt user service accounts and resource accounts outside them). CA011 and CA013 use the operator-owned country locations instead. None imposes a closed-network model on ordinary remote users.
 - CA009 and CA103 have separate location-exception groups. CA600 has no ordinary bypass group, so an MFA exception cannot also escape its compensating location control.
 - Intune enrollment applications are excluded from device-compliance grants to avoid an enrollment deadlock.
 - CA300 remains scoped to Office 365 by default. `Config/PolicyExtensions.psd1` can append audited protected resource/API service-principal application IDs without changing the baseline default; these are target resources, not mobile client-app IDs.

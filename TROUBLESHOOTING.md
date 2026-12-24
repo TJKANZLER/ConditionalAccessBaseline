@@ -28,7 +28,7 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 | AADSTS50076 / AADSTS50079 | CA002, CA003, CA004, CA100, CA200 | Registered methods, TAP bootstrap, and phishing-resistant method availability |
 | AADSTS53000 / AADSTS53001 | CA102, CA302–CA306 | Intune enrollment, current compliance state, managed-mobile membership, and platform match |
 | AADSTS53003 | Any enforced CA policy | Sign-in log → Conditional Access tab → failed policy and unmet control |
-| AADSTS50131 or location-based blocks | CA009, CA103, CA600 | Source IP, trusted flag, VPN/ZTNA egress, and named-location contents |
+| AADSTS50131 or location-based blocks | CA009, CA103, CA501, CA600, CA601 (trusted locations); CA011, CA013 (countries) | Source IP, trusted flag, VPN/ZTNA egress, and named-location contents |
 | Native Microsoft 365 clients fail but browsers work | CA307 | Supported client version, registered device/PRT, and token-protection result |
 | Mobile Office app fails | CA300 | App Protection assignment, supported app, broker, and user licensing |
 | Browser can view but cannot download | CA301 | Expected behavior on noncompliant devices; verify app-enforced restrictions |
@@ -57,6 +57,8 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 ## Location lockout
 
 Use a prevalidated emergency-access account, return the failing location policy to Report-only, and confirm recovery. Then verify every named location used by `AllTrusted` is marked trusted and contains the current public egress addresses. Test trusted and untrusted paths before re-enforcement.
+
+Eight policies depend on `AllTrusted`. CA009, CA103, CA501, CA600 and CA601 block outside trusted locations. The other three do not block: CA003 asks for MFA strength on security-info registration outside them, and CA010 and CA012 choose the 14-day or 24-hour sign-in frequency from them. CA011 and CA013 use the country locations instead.
 
 For CA011, do not troubleshoot against `AllTrusted`. Confirm CIPP resolved the placeholder to the exact `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` location, then inspect its country list and `includeUnknownCountriesAndRegions` value. Compare the public IP in the sign-in log with cloud VPN, secure web gateway, proxy, and mobile-carrier egress; Entra does not prove the user's physical position. If the named location does not exist, create it before assigning the Core package; the repository intentionally does not invent it.
 
