@@ -169,6 +169,25 @@ foreach ($policy in $policies) {
     }
 }
 
+# Emergency access: every policy with a user scope must exclude the emergency-access group.
+# The workload-identity policies (CA500/CA501) target service principals and have no user
+# scope, so they are the only policies that may omit it.
+$emergencyGroupId = '10000000-0000-4000-8000-000000000001'
+if (($groups | Where-Object displayName -eq 'MSP-CA-Exclude-All-EmergencyAccess').id -ne $emergencyGroupId) {
+    $errors.Add("MSP-CA-Exclude-All-EmergencyAccess is missing or no longer uses its stable template ID $emergencyGroupId.")
+}
+foreach ($policy in $policies) {
+    if ($null -eq $policy.conditions.users) {
+        if (-not $policy.conditions.clientApplications.includeServicePrincipals) {
+            $errors.Add("$($policy.displayName) has neither a user scope nor a workload-identity scope.")
+        }
+        continue
+    }
+    if ($emergencyGroupId -notin @($policy.conditions.users.excludeGroups)) {
+        $errors.Add("$($policy.displayName) targets users without excluding MSP-CA-Exclude-All-EmergencyAccess.")
+    }
+}
+
 $directorySyncRole = 'd29b2b05-8046-44ba-8758-1e26182fcf32'
 foreach ($policy in $policies | Where-Object { $_.conditions.users.includeUsers -contains 'All' }) {
     if ($directorySyncRole -notin @($policy.conditions.users.excludeRoles)) {
@@ -186,9 +205,13 @@ if ('All' -notin @($securityInfoPolicy.conditions.locations.includeLocations) -o
     'AllTrusted' -notin @($securityInfoPolicy.conditions.locations.excludeLocations)) {
     $errors.Add('CA003 must exempt trusted locations so on-site staff can register security info without a TAP.')
 }
+# The generator gives CA003 the built-in "Multifactor authentication" strength on its own.
+# requirementsSatisfied is 'mfa' for every built-in strength, so the strength ID is what is asserted.
 if ($securityInfoPolicy.conditions.applications.includeUserActions -notcontains 'urn:user:registersecurityinfo' -or
-    $securityInfoPolicy.grantControls.authenticationStrength.requirementsSatisfied -ne 'mfa') {
-    $errors.Add('CA003 must require MFA strength for the security-info registration user action.')
+    $securityInfoPolicy.grantControls.operator -ne 'AND' -or
+    @($securityInfoPolicy.grantControls.builtInControls).Count -ne 0 -or
+    $securityInfoPolicy.grantControls.authenticationStrength.id -ne '00000000-0000-0000-0000-000000000002') {
+    $errors.Add('CA003 must require exactly the built-in Multifactor authentication strength for the security-info registration user action.')
 }
 
 $guestMfa = $policies | Where-Object displayName -eq 'MSP-CA200-Guests-Require-MFA'
@@ -198,6 +221,18 @@ if ($guestTypes -match 'serviceProvider') {
 }
 if ($guestMfa.grantControls.builtInControls -notcontains 'mfa' -or $guestMfa.grantControls.authenticationStrength) {
     $errors.Add('Guest MFA must use the MFA grant so email OTP, SAML/WS-Fed, and Google-federated guests remain supported.')
+}
+
+$guestSessionPolicy = $policies | Where-Object displayName -eq 'MSP-CA201-Guests-Session-Hardening'
+if ($null -eq $guestSessionPolicy -or
+    $guestSessionPolicy.sessionControls.signInFrequency.value -ne 7 -or
+    $guestSessionPolicy.sessionControls.signInFrequency.type -ne 'days' -or
+    $guestSessionPolicy.sessionControls.signInFrequency.frequencyInterval -ne 'timeBased' -or
+    $guestSessionPolicy.sessionControls.signInFrequency.authenticationType -ne 'primaryAndSecondaryAuthentication' -or
+    -not $guestSessionPolicy.sessionControls.signInFrequency.isEnabled -or
+    $guestSessionPolicy.sessionControls.persistentBrowser.mode -ne 'never' -or
+    -not $guestSessionPolicy.sessionControls.persistentBrowser.isEnabled) {
+    $errors.Add('CA201 must apply a 7-day sign-in frequency and non-persistent browser sessions to guests.')
 }
 
 $expectedAdminRoles = @(
@@ -278,7 +313,6 @@ if ($authTransferPolicy.conditions.authenticationFlows.transferMethods -ne 'auth
 
 $trustedSessionPolicy = $policies | Where-Object displayName -eq 'MSP-CA010-InternalUsers-TrustedLocation-Session-Hardening'
 $untrustedSessionPolicy = $policies | Where-Object displayName -eq 'MSP-CA012-InternalUsers-UntrustedLocation-Session-Hardening'
-$emergencyGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-All-EmergencyAccess').id
 $mfaExceptionGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Exclude-MFA-Temporary').id
 $resourceAccountsGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Include-ResourceAccounts').id
 $travellersGroupId = ($groups | Where-Object displayName -eq 'MSP-CA-Include-Travellers').id
@@ -730,4 +764,4 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 
-Write-Output "PASS: 39 production policies (all Report-only), 23 groups, six standard packages with Core country and travel restriction, resource-account parity, safe CIPP layout, and validated Microsoft dependencies."
+Write-Output "PASS: 39 production policies (all Report-only), 23 groups, six standard packages with Core country and travel restriction, emergency-access exclusion on every user-scoped policy, resource-account parity, safe CIPP layout, and validated Microsoft dependencies."
