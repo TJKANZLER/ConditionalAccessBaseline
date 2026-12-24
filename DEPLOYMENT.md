@@ -39,7 +39,12 @@ Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired becau
 - Inventory temporary user-based service accounts and every trusted egress while they are migrated to managed identities or service principals.
 - If Microsoft Entra Connect is present, confirm its account holds the built-in Directory Synchronization Accounts role.
 - Inventory Teams Rooms and other device-bound resource accounts and their egress; approve membership for `MSP-CA-Include-ResourceAccounts`.
-- Confirm the Microsoft Intune Enrollment service principal (`d4ebce55-015a-49b5-a083-c84d1797ae8c`) exists where Intune is used.
+- Confirm these Microsoft apps have a service principal in the tenant. Search for the application ID in **Entra ID → Enterprise applications** with the **Application type** filter set to **All applications**:
+  - Microsoft Intune (`0000000a-0000-0000-c000-000000000000`) and Microsoft Intune Enrollment (`d4ebce55-015a-49b5-a083-c84d1797ae8c`), where Intune is used. Microsoft does not create Microsoft Intune Enrollment automatically in a new tenant.
+  - Microsoft Invitation Acceptance Portal (`4660504c-45b3-4674-a709-71951a6b0763`), before Package 06.
+
+  Create a missing one with `New-MgServicePrincipal -AppId <application ID>`. CIPP leaves an app out of a policy's exclusions when the tenant has no service principal for it, and only writes a warning to its logbook. Without the two Intune exclusions a compliant-device policy blocks enrolment; without the invitation portal CA203 blocks invitation redemption; and CA014, which targets Microsoft Intune Enrollment, does not deploy at all.
+- If the tenant uses Teams shared channels with another organisation (B2B direct connect), turn on **Trust multifactor authentication from Microsoft Entra tenants** for that organisation under **External Identities → Cross-tenant access settings → Inbound access → Trust settings** before CA200 is enforced. Without that trust Microsoft blocks those users.
 - Check that **Entra ID → Devices → Overview → Device Settings → Require Multifactor Authentication to register or join devices with Microsoft Entra** is **Yes**, and leave it there. It changes to **No** only when CA004 is enforced (see *Enforcing CA004*).
 - Name a pilot group of test identities for CA003, CA004 and CA009. Report-only does not evaluate these three, so they are accepted through an enforced pilot (see *Report-only limits*).
 - Tell macOS, iOS and Android users that Report-only compliant-device policies can prompt them for a device certificate (see *Report-only limits*).
@@ -63,6 +68,8 @@ Use a Standards template, so the same set deploys the same way to the next tenan
 To deploy a few policies once without a Standards template, select them on the **CA Templates** page and choose **Deploy Template**. In the drawer, pick the tenant, choose **Replace by display name**, set **Policy State** to report only, turn on **Create groups if they do not exist**, and leave **Overwrite Existing Policy** off. Do not choose **Remove all exclusions, apply to all users**; that removes the emergency-access exclusion.
 
 A Standards template re-applies each policy from its template on every run, so a condition or exclusion edited directly in the tenant is put back. Keep tenant differences in the exception groups, not in the policy.
+
+After the first run on a tenant, search CIPP's **Logbook** for `apps that are not in this tenant`. A hit names a policy that was deployed without one of its excluded or targeted apps. Create the missing service principal (see the list above) and run the template again.
 
 If CIPP reports `Empty Payload. JSON content expected`, stop and do not retry. The standard has resolved a package label instead of real templates: pick the policies one at a time as in step 3, and check that CIPP's frontend and API are on the same version.
 
@@ -159,12 +166,12 @@ CA011 and CA013 are part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P
 2. Populate every country where the tenant permits ordinary-user sign-in.
    Also create a country-based named location with the exact display name `SHOOTHILL-CA-Travel-Countries-Operator-Defined` holding only the home country; CA013 needs it before Core can deploy.
 3. Inventory cloud VPN, secure web gateway, proxy, mobile carrier, and disaster-recovery egress. Entra evaluates the public egress IP's country, not physical user presence.
-4. Make an explicit decision for unknown countries/regions; excluding unknown locations from the allowed set is the safer default.
+4. Leave **Include unknown countries/regions** off on both locations. The templates carry that setting, and CIPP writes it back to the location on every Standards run, so turning it on in the tenant does not last. A sign-in whose country Microsoft cannot determine is therefore outside the allowed set, and is blocked once CA011 is enforced. Handle a legitimate case through `MSP-CA-Exclude-CountryRestriction`.
 5. Record ownership, review cadence, travel handling, emergency recovery, and the approval path for `MSP-CA-Exclude-CountryRestriction`.
 6. Run the country-restriction test section in `TEST-PLAN.md` while CA011 and CA013 remain Report-only.
 7. Promote only after permitted, denied, travelling-user, proxy/VPN, and exception cases all match the approved model.
 
-CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list.
+CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list. A Standards run does update the location's other two settings from the template: unknown countries/regions (not included) and the lookup method (client IP address). This is read from the CIPP 11.6 source (`New-CIPPCAPolicy.ps1`), not tested against a tenant.
 
 ## 7. Additional MAM-protected resources
 

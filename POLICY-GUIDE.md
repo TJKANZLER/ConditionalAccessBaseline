@@ -12,6 +12,8 @@ CA009 restricts security-info registration, CA103 restricts administrators, and 
 
 CA201 gives guests a 7-day sign-in frequency and non-persistent browser sessions. It was 12 hours until 3.9.1, which re-prompted guests who work in a customer's Teams for MFA several times a day and pushed tenants into per-user exclusions. Do not exclude individual guests from CA201: lengthen the interval for the tenant instead.
 
+The guest policies also cover B2B direct connect users, who are people from another organisation in a Teams shared channel. Microsoft supports the MFA requirement for them only when the tenant's cross-tenant access settings trust MFA from their home organisation; without that trust they are blocked. Sign-in frequency and persistent browser session, which CA201 sets, are not supported for direct connect users. A tenant that uses shared channels needs the inbound MFA trust in place before CA200 is enforced.
+
 CA010 sets internal users to a 14-day sign-in frequency at IP-based trusted locations. CA012 applies a 24-hour frequency outside trusted locations. Both disable persistent browser sessions. The location scopes are mutually exclusive so the 24-hour policy cannot override the trusted-location interval. Treat both values as documented starting points and tune them only after reviewing user experience, network egress, application behavior, and report-only evidence. Temporary user-based service accounts are excluded and remain governed by CA600 while they are migrated to workload identities.
 
 ### Country restriction and travel
@@ -51,6 +53,10 @@ CA400 requires MFA every time for medium/high sign-in risk. CA401 combines high 
 ## 04 — Workload Identity Premium
 
 CA500 blocks high-risk tenant-owned service principals. CA501 blocks them outside trusted locations. Inventory automation, CI/CD, Azure, third-party hosting, and disaster-recovery egress before enforcement.
+
+Both cover only single-tenant service principals registered in the tenant. Microsoft and third-party multitenant apps and managed identities are outside them.
+
+Neither policy has an exception group, because Conditional Access does not enforce a group assignment for a service principal. The only exemption is the policy's own list of excluded service principals in the tenant, and a Standards run puts the template's empty list back. For a tenant that needs an exemption, keep Package 04 out of its Standards template: deploy CA500 and CA501 once with **Deploy Template**, then add the excluded service principal to the policy in the tenant and record it.
 
 ## 05 — Defender and Purview Advanced
 
@@ -95,6 +101,9 @@ Every exception needs an owner, approver, affected policy, reason, expiry, remed
 - [Require phishing-resistant MFA for administrators](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa)
 - [Conditional Access authentication strengths](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths)
 - [Block access by location](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-by-location)
+- [Authentication and Conditional Access for B2B users](https://learn.microsoft.com/en-us/entra/external-id/authentication-conditional-access)
+- [Conditional Access for workload identities](https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity)
+- [Require MFA for Intune device enrollment (Microsoft Intune Enrollment service principal)](https://learn.microsoft.com/en-us/intune/device-enrollment/configure-multifactor-authentication)
 - [Block unknown or unsupported platforms](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-device-unknown-unsupported)
 - [Require device compliance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-device-compliance)
 - [Configure identity risk policies](https://learn.microsoft.com/en-us/entra/id-protection/howto-identity-protection-configure-risk-policies)

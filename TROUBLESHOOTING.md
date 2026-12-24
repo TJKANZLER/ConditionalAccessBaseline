@@ -44,7 +44,9 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 | Temporary user service account repeatedly reauthenticates | CA010/CA012 | Confirm it is in the governed MFA-temporary group while migration is active; do not use the emergency group |
 | MFA prompt appears because of risk | CA400 | Confirm P2 licensing and review the exact sign-in risk detection |
 | User is forced through password remediation | CA401 | Review high user-risk evidence, SSPR, and password-writeback health |
-| Service principal is blocked | CA500/CA501 | Review workload risk and the automation source IP |
+| Service principal is blocked | CA500/CA501 | Review workload risk and the automation source IP. There is no exception group for these two policies: see *04 — Workload Identity Premium* in `POLICY-GUIDE.md` |
+| External user in a Teams shared channel is blocked | CA200 | B2B direct connect needs inbound MFA trust for that organisation in cross-tenant access settings: see *Check the tenant first* in `DEPLOYMENT.md` |
+| Guest cannot redeem an invitation | CA203 | Confirm Microsoft Invitation Acceptance Portal is in the policy's excluded apps in the tenant. CIPP leaves it out when the tenant has no service principal for it |
 | No report-only result for security-info or device registration | CA003, CA004, CA009 | Expected: Report-only does not evaluate user-action policies. Use the enforced pilot in `TEST-PLAN.md` |
 | macOS, iOS or Android user is asked to choose a device certificate while policies are Report-only | CA102, CA111, CA303, CA304, CA305 | Documented Report-only side effect of compliant-device policies; it can repeat until the device is compliant. See *Report-only limits* in `DEPLOYMENT.md` |
 | CA004 is enforced but device registration or join does not behave as expected | CA004 | The tenant device setting **Require Multifactor Authentication to register or join devices with Microsoft Entra** must be **No** once CA004 is enforced, and the Standards `intuneRequireMFA` control must agree. See *Enforcing CA004* in `DEPLOYMENT.md` |
@@ -70,7 +72,7 @@ The retired `MSP-CA-Exclude-LocationPolicies` group must not be reused. CA009 us
 
 ## Device compliance deadlock
 
-The baseline already excludes Microsoft Intune and Microsoft Intune Enrollment resources from CA102, CA111 and CA302–CA306. If enrollment still fails, inspect the sign-in audience and resource. Add an application exclusion only when Microsoft documents that enrollment dependency and record it as a baseline change—not as an arbitrary tenant exception.
+The baseline already excludes Microsoft Intune and Microsoft Intune Enrollment resources from CA102, CA111 and CA302–CA306. First confirm both are really in the policy's excluded apps in the tenant: CIPP leaves an app out when the tenant has no service principal for it, and logs `excludes apps that are not in this tenant` (see *Check the tenant first* in `DEPLOYMENT.md`). If both are there and enrollment still fails, inspect the sign-in audience and resource. Add an application exclusion only when Microsoft documents that enrollment dependency and record it as a baseline change—not as an arbitrary tenant exception.
 
 ## Teams Rooms and Teams Android devices
 

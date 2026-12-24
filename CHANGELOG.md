@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.11.2 — 2026-12-24
+
+Documentation only: four gaps from the review that were still open. No policy, group or package changed.
+
+- CIPP leaves an app out of a policy's exclusions when the tenant has no service principal for it, and only logs a warning. The pre-checks now list the three apps that matter (Microsoft Intune, Microsoft Intune Enrollment, Microsoft Invitation Acceptance Portal), what breaks without each, and the logbook text to search for after the first run. The test plan checks the exclusions in the tenant.
+- The guest policies cover B2B direct connect users. Documented that Microsoft blocks them unless inbound MFA trust is set, and that CA201's session controls are not supported for them.
+- CA500 and CA501 have no exception group and a Standards run clears a service principal excluded in the tenant. Documented the route for a tenant that needs an exemption.
+- A Standards run sets unknown countries/regions to not included on the two country locations every time. The country-restriction steps now say so instead of asking for a per-tenant decision that would not last.
+
 ## 3.11.1 — 2026-12-24
 
 - Tidied the documentation around deployment. The README is now a short overview with the deployment steps, and `DEPLOYMENT.md` uses the menu and button names in CIPP 11.6.

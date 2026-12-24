@@ -78,6 +78,7 @@ The device-registration row changes a tenant setting that covers every user, not
 | Desktop compliance | Windows, macOS, and Linux users test compliant and noncompliant devices | CA302, CA303, and CA306 report the correct per-platform result |
 | Managed mobile compliance | User in the managed-mobile include group tests compliant and noncompliant iOS/Android devices | CA304 or CA305 reports the correct result |
 | Report-only device prompts | macOS, iOS and Android test users on noncompliant devices sign in while Package 02 is Report-only | Any device-certificate prompt is recorded as the documented Report-only side effect (*Report-only limits* in `DEPLOYMENT.md`), not as a policy failure |
+| Excluded apps present | Open CA102, CA111 and CA302–CA306 in the tenant after CIPP deploys them | Excluded apps list both Microsoft Intune and Microsoft Intune Enrollment, and the CIPP logbook has no `apps that are not in this tenant` warning |
 | Enrollment bootstrap | Enroll a new supported device | Intune and Intune Enrollment exclusions prevent a circular compliance dependency |
 | Enrollment re-authentication | Enroll a device with a user who completed MFA minutes earlier | CA014 reports a fresh MFA prompt (sign-in frequency every time) |
 | Bulk/Autopilot enrollment | Run the tenant's Autopilot, bulk-enrollment or provisioning-package flow with its enrollment account in `MSP-CA-Exclude-Registration` | CA014 does not apply to the excluded account and enrollment completes |
@@ -114,6 +115,7 @@ The device-registration row changes a tenant setting that covers every user, not
 | Scenario | Test path | Expected result |
 |---|---|---|
 | Guest Office 365 access | Guest opens a shared Team, SharePoint site and OneDrive file | CA203 does not block |
+| Invitation portal excluded | Open CA203 in the tenant after CIPP deploys it | Excluded apps list Microsoft Invitation Acceptance Portal |
 | Guest invitation redemption | New guest redeems an invitation | CA203 does not block the invitation portal |
 | Guest non-Office 365 resource | Guest opens Power BI or another non-Office 365 app | CA203 reports block |
 | Approved guest | Add a test guest to `MSP-CA-Allow-GuestAllApps` and repeat | CA203 does not apply; remove the membership afterwards |
