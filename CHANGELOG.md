@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.11.1 — 2026-12-24
+
+- Tidied the documentation around deployment. The README is now a short overview with the deployment steps, and `DEPLOYMENT.md` uses the menu and button names in CIPP 11.6.
+- The deployment steps now use **Do not change state** in the Standards template. **Set to report only** switches enforced policies back to Report-only on every run.
+- Moved the design decisions and references into `POLICY-GUIDE.md`. Removed `BENCHMARK.md`, `CONTRIBUTING.md`, `SECURITY.md` and `SOURCE-MAPPING.md`.
+- The validator now checks that no guest policy includes service-provider identities, not only CA200 and CA203.
+- Added CA111 to the compliant-device rows in `TROUBLESHOOTING.md`.
+
 ## 3.11.0 — 2026-12-24
 
 - CA300 (app protection) and CA307 (token protection) now exclude `MSP-CA-Include-ResourceAccounts`. Microsoft lists both controls as not supported for Teams Rooms and Teams Android devices. CA002 and the other policies that exclude temporary MFA exceptions already excluded the group; CA601 still blocks these accounts outside trusted locations.

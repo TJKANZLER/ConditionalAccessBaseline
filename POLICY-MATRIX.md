@@ -58,3 +58,5 @@ All 39 policies start Report-only in six standard rollout packages.
 ## Deliberate exclusions
 
 Strict-location CAE, Apple token protection, browser token protection outside Microsoft's supported preview scenarios, and Agent ID controls remain excluded while preview. The hybrid-join and mobile alternatives were replaced by one declared production model. Sensitive-action authentication context was removed because it is inert until tenant-specific PIM/application wiring exists.
+
+Tenant-specific resource IDs, country lists, IP ranges, Terms of Use documents, and permanent exceptions are not fabricated. Additional MAM-protected target resources and documented Windows App token-protection resources enter through `Config/PolicyExtensions.psd1`; mobile client-app IDs do not. CA011 resolves the separately maintained `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` tenant location by display name. The underlying values remain tenant configuration with explicit ownership.

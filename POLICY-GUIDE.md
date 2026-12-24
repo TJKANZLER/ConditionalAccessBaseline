@@ -63,3 +63,47 @@ CA203 blocks ordinary B2B guests from everything except Office 365 and the Micro
 ## Exception rule
 
 Every exception needs an owner, approver, affected policy, reason, expiry, remediation action, and review date. Emergency access is not a general exception mechanism.
+
+## Design decisions
+
+- Emergency-access accounts are mapped through `MSP-CA-Exclude-All-EmergencyAccess`. Use two cloud-only accounts, monitor membership, and test them regularly.
+- Microsoft Entra Connect identities holding the built-in **Directory Synchronization Accounts** role are excluded from all-user policy scopes.
+- CA005 excludes Microsoft Entra Device Registration Service, preventing device-code blocking from breaking device registration.
+- CA006 blocks authentication transfer and has its own empty-by-default exception group, separate from device-code exceptions.
+- CA010 gives internal users a 14-day sign-in frequency at IP-based trusted locations; CA012 applies 24 hours everywhere else. Both disable persistent browser sessions and exclude temporary user service accounts. Because the scopes are mutually exclusive, the shorter untrusted interval does not override the trusted-location interval.
+- CA011 uses the dedicated `SHOOTHILL-CA-Allowed-Countries-Operator-Defined` location, not `AllTrusted`; CIPP must resolve that precreated tenant location before Core can deploy. It excludes temporary user service accounts, which remain constrained by CA600.
+- CA013 keeps travellers country-restricted: `MSP-CA-Include-Travellers` leaves CA011 for CA013, which allows the allowed countries plus the tenant-owned `SHOOTHILL-CA-Travel-Countries-Operator-Defined` location.
+- Device-bound resource accounts (Teams Rooms and similar) use `MSP-CA-Include-ResourceAccounts`: excluded wherever temporary MFA exceptions are, excluded from CA300 (app protection) and CA307 (token protection) because Microsoft lists those controls as not supported for Teams Rooms and Teams Android devices, and blocked outside trusted locations by CA601.
+- CA014 requires MFA every time for Microsoft Intune Enrollment.
+- CIPP/GDAP `serviceProvider` identities are excluded from every all-user and administrator scope and are never included in a guest scope, so no all-user, administrator or guest policy applies to them. The validator enforces the all-user exclusion.
+- CA100–CA103 target Microsoft's 14 recommended built-in roles plus the empty-by-default `MSP-CA-Include-PrivilegedUsers` group for custom, administrative-unit-scoped, and other privileged identities.
+- CA110 requires phishing-resistant MFA and CA111 requires compliant browser devices for the empty-by-default `MSP-CA-Include-HighValueUsers` group. Populate it with finance, payroll, executive, legal, and other high-impact identities only after method and device readiness is proven.
+- CA102 requires compliant devices for administrators on Windows, macOS, iOS, Android, and Linux.
+- CA307 targets supported Windows native-client resources: Exchange Online, SharePoint Online, and Microsoft Teams Services. `PolicyExtensions.psd1` can add Azure Virtual Desktop, Windows 365, and Windows Cloud Login together where Windows App is deployed. It never targets browsers or the whole Office 365 bundle.
+- Eight policies use trusted locations through `AllTrusted`: CA003 (security-info registration needs MFA strength only outside them), CA009 (blocks security-info registration outside them), CA010 and CA012 (14-day sign-in frequency inside, 24 hours outside), and CA103, CA501, CA600 and CA601 (block administrators, workload identities, MFA-exempt user service accounts and resource accounts outside them). CA011 and CA013 use the operator-owned country locations instead. None imposes a closed-network model on ordinary remote users.
+- CA009 and CA103 have separate location-exception groups. CA600 has no ordinary bypass group, so an MFA exception cannot also escape its compensating location control.
+- Intune enrollment applications are excluded from device-compliance grants to avoid an enrollment deadlock.
+- CA300 remains scoped to Office 365 by default. `Config/PolicyExtensions.psd1` can append audited protected resource/API service-principal application IDs without changing the baseline default; these are target resources, not mobile client-app IDs.
+- Temporary exception groups start empty. Every member needs an owner, reason, expiry, and review date.
+
+## References
+
+- [Plan a Conditional Access deployment](https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access)
+- [Conditional Access policy model](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies)
+- [Authentication flows and Device Registration Service exclusion](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows)
+- [Block device code and authentication transfer flows](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-authentication-flows)
+- [Require phishing-resistant MFA for administrators](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa)
+- [Conditional Access authentication strengths](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths)
+- [Block access by location](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-by-location)
+- [Block unknown or unsupported platforms](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-device-unknown-unsupported)
+- [Require device compliance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-device-compliance)
+- [Configure identity risk policies](https://learn.microsoft.com/en-us/entra/id-protection/howto-identity-protection-configure-risk-policies)
+- [Conditional Access for workload identities](https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity)
+- [Token Protection deployment guide for Windows](https://learn.microsoft.com/en-us/entra/identity/conditional-access/deployment-guide-token-protection-windows)
+- [Microsoft Entra built-in role IDs](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference)
+- [Conditional Access grant controls](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant)
+- [Microsoft Graph Conditional Access grant controls](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-1.0)
+- [Conditional Access session controls](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-session)
+- [Protected actions in Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/protected-actions-overview)
+- [CIPP named locations](https://docs.cipp.app/user-documentation/tenant/conditional/list-named-locations/add)
+- [CIPP Standards and drift management](https://docs.cipp.app/user-documentation/tenant/standards)

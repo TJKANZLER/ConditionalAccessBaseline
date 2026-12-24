@@ -47,7 +47,7 @@ Core is accepted only when both trusted and deliberately untrusted location test
 
 ### Package 01 — enforced pilot for CA003, CA004 and CA009
 
-These three policies are scoped to user actions, which Report-only does not evaluate (`DEPLOYMENT.md` section 4). They never produce a report-only result, so test them enforced for a pilot group instead: deploy an enabled copy of the policy whose only change is that it includes the pilot group instead of all users, run the rows below, then remove the copy. The baseline policy stays Report-only until its rows pass.
+These three policies are scoped to user actions, which Report-only does not evaluate (*Report-only limits* in `DEPLOYMENT.md`). They never produce a report-only result, so test them enforced for a pilot group instead: deploy an enabled copy of the policy whose only change is that it includes the pilot group instead of all users, run the rows below, then remove the copy. The baseline policy stays Report-only until its rows pass.
 
 | Scenario | Test path | Expected result |
 |---|---|---|
@@ -57,7 +57,7 @@ These three policies are scoped to user actions, which Report-only does not eval
 | Windows Hello for Business or macOS Platform SSO, untrusted | Pilot user sets up Windows Hello for Business or Platform SSO from a nontrusted network | CA009 blocks the credential registration; it does not block from a trusted location or with the user in `MSP-CA-Exclude-RegistrationLocation` |
 | Device registration | With the tenant setting **Require Multifactor Authentication to register or join devices with Microsoft Entra** set to **No** for the test window, pilot user registers or joins a test device | CA004 requires MFA and no enrollment deadlock results |
 
-The device-registration row changes a tenant setting that covers every user, not only the pilot group. Keep the window short and end it by either enforcing CA004 for all users or setting it back to **Yes** (`DEPLOYMENT.md` section 5).
+The device-registration row changes a tenant setting that covers every user, not only the pilot group. Keep the window short and end it by either enforcing CA004 for all users or setting it back to **Yes** (*Enforcing CA004* in `DEPLOYMENT.md`).
 
 ## Package 02 — Privileged, Endpoint and App Protection
 
@@ -77,7 +77,7 @@ The device-registration row changes a tenant setting that covers every user, not
 | Unmanaged browser | Noncompliant device accesses Exchange Online and SharePoint Online | CA301 allows restricted web access and blocks downloads through service-side restrictions |
 | Desktop compliance | Windows, macOS, and Linux users test compliant and noncompliant devices | CA302, CA303, and CA306 report the correct per-platform result |
 | Managed mobile compliance | User in the managed-mobile include group tests compliant and noncompliant iOS/Android devices | CA304 or CA305 reports the correct result |
-| Report-only device prompts | macOS, iOS and Android test users on noncompliant devices sign in while Package 02 is Report-only | Any device-certificate prompt is recorded as the documented Report-only side effect (`DEPLOYMENT.md` section 4), not as a policy failure |
+| Report-only device prompts | macOS, iOS and Android test users on noncompliant devices sign in while Package 02 is Report-only | Any device-certificate prompt is recorded as the documented Report-only side effect (*Report-only limits* in `DEPLOYMENT.md`), not as a policy failure |
 | Enrollment bootstrap | Enroll a new supported device | Intune and Intune Enrollment exclusions prevent a circular compliance dependency |
 | Enrollment re-authentication | Enroll a device with a user who completed MFA minutes earlier | CA014 reports a fresh MFA prompt (sign-in frequency every time) |
 | Bulk/Autopilot enrollment | Run the tenant's Autopilot, bulk-enrollment or provisioning-package flow with its enrollment account in `MSP-CA-Exclude-Registration` | CA014 does not apply to the excluded account and enrollment completes |

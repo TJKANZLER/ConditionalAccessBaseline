@@ -1,60 +1,70 @@
-# CIPP deployment runbook
+# How to deploy
 
-The repository contains 39 Report-only Conditional Access templates, 23 group templates, stable migration mappings, and six standard capability packages.
+These steps use the menu and button names in CIPP 11.6. Every policy template is Report-only, so nothing is enforced in a tenant until a policy is switched on there.
 
-## 1. Preflight
+## 1. Set up CIPP (once)
+
+1. **Register the repository.** Open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/ConditionalAccessBaseline`.
+2. **Import the templates.** Open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports the 39 policy templates and the 23 group templates, and re-imports them every seven days.
+3. **Tag the packages.** On the **CA Templates** page, select the policies of one package, choose **Add to package**, and enter the package name exactly as it appears below. Repeat for each package you use. [POLICY-MATRIX.md](POLICY-MATRIX.md) lists the policies in each package.
+4. **Check the result.** **Tools → Template Package Manager** should show these member counts:
+
+| Package name | Policies |
+|---|---:|
+| `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` | 17 |
+| `SHOOTHILL-CA-02-Privileged-Endpoint-and-App-Protection` | 15 |
+| `SHOOTHILL-CA-03-Identity-Protection-P2` | 2 |
+| `SHOOTHILL-CA-04-Workload-Identity-Premium` | 2 |
+| `SHOOTHILL-CA-05-Defender-and-Purview-Advanced` | 2 |
+| `SHOOTHILL-CA-06-Restricted-Guest-Access` | 1 |
+
+Things to know:
+
+- Package tags are stored in CIPP, not in this repository. They are kept when the templates update.
+- `Config/MigrationTable.json` and the files in `Config/NamedLocations` are read by CIPP during the import to resolve group and country-location references. They do not appear as templates.
+- Templates imported by the Template Library cannot be edited in CIPP. Change the generator in this repository, or use **Clone Template** for a one-off variation.
+- To import once without the weekly update, open the source in **Tools → Catalog**, tick the templates, and select **Import Selected**. Import the 23 group templates as well as the policies. Use one method or the other, not both.
+
+Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired because one membership bypassed unrelated controls. Move approved memberships, with fresh review, into either `MSP-CA-Exclude-RegistrationLocation` or `MSP-CA-Exclude-AdminLocation`; never carry the old group forward automatically.
+
+## 2. Check the tenant first
 
 - Confirm Microsoft 365 Business Premium or equivalent licensing for every in-scope user.
 - Create two cloud-only emergency-access accounts and monitor the emergency-access group.
 - Confirm at least one independent Global Administrator session works.
-- Verify CIPP/GDAP access and export the tenant's current Conditional Access policies.
-- Record whether Security Defaults is enabled. Do not disable it until the CA replacement is ready to deploy.
+- Verify CIPP/GDAP access and export the tenant's current Conditional Access policies. If one has the same name as a baseline policy, stop: deploying would overwrite it.
+- Record whether Security Defaults is enabled. Leave it on while the policies are Report-only; it comes off in the same change that enforces Package 01.
 - Validate Temporary Access Pass onboarding and administrator phishing-resistant methods.
 - Inventory custom roles, administrative-unit-scoped roles, and privileged users outside Microsoft's 14 recommended built-in roles; approve membership for `MSP-CA-Include-PrivilegedUsers`.
 - Inventory temporary user-based service accounts and every trusted egress while they are migrated to managed identities or service principals.
 - If Microsoft Entra Connect is present, confirm its account holds the built-in Directory Synchronization Accounts role.
 - Inventory Teams Rooms and other device-bound resource accounts and their egress; approve membership for `MSP-CA-Include-ResourceAccounts`.
 - Confirm the Microsoft Intune Enrollment service principal (`d4ebce55-015a-49b5-a083-c84d1797ae8c`) exists where Intune is used.
-- Check that **Entra ID → Devices → Overview → Device Settings → Require Multifactor Authentication to register or join devices with Microsoft Entra** is **Yes**, and leave it there. It changes to **No** only when CA004 is enforced (section 5).
-- Name a pilot group of test identities for CA003, CA004 and CA009. Report-only does not evaluate these three, so they are accepted through an enforced pilot (section 4).
-- Tell macOS, iOS and Android users that Report-only compliant-device policies can prompt them for a device certificate (section 4).
+- Check that **Entra ID → Devices → Overview → Device Settings → Require Multifactor Authentication to register or join devices with Microsoft Entra** is **Yes**, and leave it there. It changes to **No** only when CA004 is enforced (see *Enforcing CA004*).
+- Name a pilot group of test identities for CA003, CA004 and CA009. Report-only does not evaluate these three, so they are accepted through an enforced pilot (see *Report-only limits*).
+- Tell macOS, iOS and Android users that Report-only compliant-device policies can prompt them for a device certificate (see *Report-only limits*).
+- Create the two country named locations that Package 01 looks up by name (see *Country restriction*, steps 1 and 2). CA011 and CA013 cannot deploy without them.
 
-## 2. Import
+## 3. Deploy a package in Report-only
 
-1. Add `TJKANZLER/ConditionalAccessBaseline` in **Tools → Community Repositories**.
-2. Import the 23 files under `Config/Groups`.
-3. Import the 39 files under `Config/ConditionalAccess`.
-4. Confirm CIPP resolves every template group ID through `Config/MigrationTable.json`.
-5. Confirm CA011 and CA013 contain the companion named-location metadata from `Config/NamedLocations`.
-6. Confirm every imported policy state is Report-only.
+Use a Standards template, so the same set deploys the same way to the next tenant.
 
-Do not import `MigrationTable.json`, `PolicyExtensions.psd1`, or `PolicyPackages.psd1` as templates.
+1. On the Standards **Templates** page, select **Add Template** and name it. Under **Included Tenants**, pick the one tenant. Turn on **Do not run on schedule**.
+2. Select **Add Standard to Template** and add **Conditional Access Template**.
+3. Under **Or select a package of CA Templates**, choose the package. To deploy only some policies from a package, add the standard once for each policy and pick it under **Select Conditional Access Template** instead.
+4. Set **What state should we deploy this template in?** to **Do not change state**. The templates are Report-only, so new policies are created Report-only, and a policy that has since been switched on in the tenant stays on. **Set to report only** switches every policy in the package back to Report-only each time the template runs.
+5. Turn on **Create groups if they do not exist**. CIPP creates the `MSP-CA-*` groups from the imported group templates. They start empty.
+6. Leave **Disable Security Defaults when deploying policy** off. Report-only policies enforce nothing, so the tenant still needs Security Defaults until Package 01 is enforced.
+7. Set the standard's action to **Remediate**, save the standard, and select **Save Template**.
+8. Select **Run Template Now** and pick the tenant.
+9. On the tenant's **CA Policies** page, confirm every expected policy exists and is Report-only, and that the tenant's own policies are unchanged.
+10. Run the template a second time and confirm nothing changes.
 
-When CIPP asks how to handle groups and users, choose **Replace by display name** after confirming the 23 target group names are unique. Do not choose **Remove all exclusions**; that would remove emergency-access and policy-specific safeguards. **Leave as is** is suitable only when the referenced object IDs already belong to that same tenant, which is not the portable community-repository path.
+To deploy a few policies once without a Standards template, select them on the **CA Templates** page and choose **Deploy Template**. In the drawer, pick the tenant, choose **Replace by display name**, set **Policy State** to report only, turn on **Create groups if they do not exist**, and leave **Overwrite Existing Policy** off. Do not choose **Remove all exclusions, apply to all users**; that removes the emergency-access exclusion.
 
-Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired because one membership bypassed unrelated controls. Move approved memberships, with fresh review, into either `MSP-CA-Exclude-RegistrationLocation` or `MSP-CA-Exclude-AdminLocation`; never carry the old group forward automatically.
+A Standards template re-applies each policy from its template on every run, so a condition or exclusion edited directly in the tenant is put back. Keep tenant differences in the exception groups, not in the policy.
 
-## 3. Build the six CIPP packages
-
-Use [Config/PolicyPackages.psd1](Config/PolicyPackages.psd1) as the source of truth.
-
-Where **Add to package** is available, multi-select each manifest set and apply its exact package name. Package tags are stored in CIPP, not in the Graph policy JSON.
-
-Where that table action is unavailable, create the Conditional Access standard with the individual templates from one manifest package selected together. This still deploys the set to a tenant in one standard run; it does not require 39 separate deployments.
-
-## 4. Assign in Report-only
-
-For each adopted package:
-
-1. Add **Conditional Access Template** to the tenant or tenant-group Standards template.
-2. Select the package, or its complete manifest policy set.
-3. Set policy state to Report-only.
-4. Enable **Create Groups**.
-5. Disable Security Defaults only when package 01 is being deployed successfully in the same controlled change.
-6. Run the standard and confirm all expected policies exist in Entra.
-7. Re-run the standard to prove the deployment is idempotent.
-
-If CIPP reports `Empty Payload. JSON content expected`, stop. Confirm the selected standard resolves actual Conditional Access template RowKeys rather than only a package label, and verify CIPP frontend/API versions match. Re-enable Security Defaults if no replacement CA policies were created.
+If CIPP reports `Empty Payload. JSON content expected`, stop and do not retry. The standard has resolved a package label instead of real templates: pick the policies one at a time as in step 3, and check that CIPP's frontend and API are on the same version.
 
 ### Report-only limits
 
@@ -76,7 +86,13 @@ The baseline's compliant-device policies are CA102, CA111 and CA302–CA306. Of 
 
 The templates keep those platforms in scope, so treat the prompts as a known side effect: warn affected users before Package 02 is assigned, or make their devices compliant first.
 
-## 5. Promotion sequence
+## 4. Enforce
+
+Switch a policy on with **Enable Policy** on the tenant's **CA Policies** page. **Set policy to report only** puts it back.
+
+- Check the tenant's Standards template first. Its state must be **Do not change state**, or its next run switches the policy back.
+- Turn Security Defaults off in the same change that enforces the first Package 01 policy. Microsoft does not allow an enabled Conditional Access policy while Security Defaults is on.
+- Emergency-access accounts must be in `MSP-CA-Exclude-All-EmergencyAccess` and tested before anything is enforced.
 
 | Order | Package | Evidence required before enforcement |
 |---:|---|---|
@@ -107,7 +123,7 @@ Microsoft (Microsoft Learn, read 2026-12-24):
 
 CA003 and CA009 both target Register security information, so they also govern Windows Hello for Business and macOS Platform SSO registration. Once enforced, CA009 blocks those registrations outside trusted locations unless the user is in `MSP-CA-Exclude-RegistrationLocation`, and CA003 asks for MFA strength there. Set devices up at a trusted location, or use the exception group with an owner and expiry.
 
-## 6. Core trusted-location controls
+## 5. Trusted locations
 
 Eight policies use trusted locations through the `AllTrusted` selector. Seven are in the Core package:
 
@@ -120,7 +136,7 @@ Eight policies use trusted locations through the `AllTrusted` selector. Seven ar
 | CA600 | Blocks MFA-exempt user service accounts outside trusted locations |
 | CA601 | Blocks resource accounts outside trusted locations |
 
-CA501 in Package 04 blocks workload identities outside trusted locations with the same selector. CA011 and CA013 do not use `AllTrusted`; they use the operator-owned country locations (section 7). None of these closes the network to ordinary remote users. Before enforcement:
+CA501 in Package 04 blocks workload identities outside trusted locations with the same selector. CA011 and CA013 do not use `AllTrusted`; they use the operator-owned country locations (see *Country restriction*). None of these closes the network to ordinary remote users. Before enforcement:
 
 - verify each named location is marked trusted;
 - test every office, VPN/ZTNA exit, and recovery path;
@@ -128,14 +144,14 @@ CA501 in Package 04 blocks workload identities outside trusted locations with th
 - confirm the emergency-access accounts remain excluded;
 - identify mobile and travelling-user handling;
 - inventory every existing Entra named location marked **Trusted**, including its owner, current public CIDRs, purpose, and last review date;
-- create or update tenant-specific named locations in **CIPP → Tenant → Conditional Access → Named Locations** and mark only approved IP-based locations as trusted;
+- create or update the tenant's named locations on CIPP's **Named Locations** page and mark only approved IP-based locations as trusted;
 - keep a rollback administrator signed in while each location policy is promoted.
 
 `AllTrusted` is portable, but it means every location the tenant marks trusted. A stale or overly broad trusted location therefore weakens all eight policies at once: it widens where CA009, CA103, CA501, CA600 and CA601 allow access, where CA003 stops asking for MFA on security-info registration, and where CA010's 14-day interval replaces CA012's 24 hours. Remove the trusted flag from obsolete entries before enforcement.
 
 CA009 and CA103 have separate exception groups. CA600 has no ordinary location exception because it is the compensating control for accounts temporarily exempted from MFA; CA601 has none either. Do not place a normal account in multiple exception groups to manufacture a composite bypass.
 
-## 7. Core country-restriction readiness
+## 6. Country restriction
 
 CA011 and CA013 are part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P1` for every tenant. They are a coupled pair: `MSP-CA-Include-Travellers` is excluded from CA011 and restricted only by CA013. Enforce them in the same change; with CA011 enforced alone, travellers have no enforced country restriction. Leave both Report-only until:
 
@@ -150,7 +166,7 @@ CA011 and CA013 are part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P
 
 CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list.
 
-## 8. Additional MAM-protected resources
+## 7. Additional MAM-protected resources
 
 CA300 includes Office 365 as its protected target resource by default. A third-party MAM-capable client accessing Office 365 is already covered. Add an extension only when protecting a separate resource or API:
 
@@ -163,7 +179,7 @@ CA300 includes Office 365 as its protected target resource by default. A third-p
 
 Do not add application IDs directly to generated JSON; regeneration would correctly remove that untracked edit.
 
-## 9. Exception governance
+## 8. Exceptions
 
 All exception groups start empty. For every member record:
 
@@ -176,10 +192,10 @@ All exception groups start empty. For every member record:
 
 Emergency access is not a general exception mechanism.
 
-## 10. Rollback
+## 9. Roll back
 
 1. Use the prevalidated emergency-access account.
-2. Return only the newly enforced policy or package to Report-only.
+2. Return only the newly enforced policy or package to Report-only with **Set policy to report only** on the tenant's **CA Policies** page.
 3. Revoke affected user sessions only if necessary.
 4. Confirm sign-in recovery.
 5. Correct the prerequisite or scope before retrying.

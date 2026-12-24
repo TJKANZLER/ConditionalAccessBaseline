@@ -230,6 +230,11 @@ $guestTypes = [string]$guestMfa.conditions.users.includeGuestsOrExternalUsers.gu
 if ($guestTypes -match 'serviceProvider') {
     $errors.Add('Guest MFA includes serviceProvider identities and can interfere with CIPP/GDAP.')
 }
+foreach ($policy in $policies | Where-Object { $_.conditions.users.includeGuestsOrExternalUsers }) {
+    if ([string]$policy.conditions.users.includeGuestsOrExternalUsers.guestOrExternalUserTypes -match 'serviceProvider') {
+        $errors.Add("$($policy.displayName) includes serviceProvider identities in a guest scope and can interfere with CIPP/GDAP.")
+    }
+}
 if ($guestMfa.grantControls.builtInControls -notcontains 'mfa' -or $guestMfa.grantControls.authenticationStrength) {
     $errors.Add('Guest MFA must use the MFA grant so email OTP, SAML/WS-Fed, and Google-federated guests remain supported.')
 }

@@ -26,7 +26,7 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 | Symptom or code | Likely policy | Check |
 |---|---|---|
 | AADSTS50076 / AADSTS50079 | CA002, CA003, CA004, CA100, CA200 | Registered methods, TAP bootstrap, and phishing-resistant method availability |
-| AADSTS53000 / AADSTS53001 | CA102, CA302–CA306 | Intune enrollment, current compliance state, managed-mobile membership, and platform match |
+| AADSTS53000 / AADSTS53001 | CA102, CA111, CA302–CA306 | Intune enrollment, current compliance state, managed-mobile membership, and platform match |
 | AADSTS53003 | Any enforced CA policy | Sign-in log → Conditional Access tab → failed policy and unmet control |
 | AADSTS50131 or location-based blocks | CA009, CA103, CA501, CA600, CA601 (trusted locations); CA011, CA013 (countries) | Source IP, trusted flag, VPN/ZTNA egress, and named-location contents |
 | Native Microsoft 365 clients fail but browsers work | CA307 | Supported client version, registered device/PRT, and token-protection result |
@@ -46,8 +46,8 @@ GitHub package membership is documented in `Config/PolicyPackages.psd1`, but CIP
 | User is forced through password remediation | CA401 | Review high user-risk evidence, SSPR, and password-writeback health |
 | Service principal is blocked | CA500/CA501 | Review workload risk and the automation source IP |
 | No report-only result for security-info or device registration | CA003, CA004, CA009 | Expected: Report-only does not evaluate user-action policies. Use the enforced pilot in `TEST-PLAN.md` |
-| macOS, iOS or Android user is asked to choose a device certificate while policies are Report-only | CA102, CA111, CA303, CA304, CA305 | Documented Report-only side effect of compliant-device policies; it can repeat until the device is compliant. See `DEPLOYMENT.md` section 4 |
-| CA004 is enforced but device registration or join does not behave as expected | CA004 | The tenant device setting **Require Multifactor Authentication to register or join devices with Microsoft Entra** must be **No** once CA004 is enforced, and the Standards `intuneRequireMFA` control must agree. See `DEPLOYMENT.md` section 5 |
+| macOS, iOS or Android user is asked to choose a device certificate while policies are Report-only | CA102, CA111, CA303, CA304, CA305 | Documented Report-only side effect of compliant-device policies; it can repeat until the device is compliant. See *Report-only limits* in `DEPLOYMENT.md` |
+| CA004 is enforced but device registration or join does not behave as expected | CA004 | The tenant device setting **Require Multifactor Authentication to register or join devices with Microsoft Entra** must be **No** once CA004 is enforced, and the Standards `intuneRequireMFA` control must agree. See *Enforcing CA004* in `DEPLOYMENT.md` |
 | Windows Hello for Business or macOS Platform SSO setup fails off site | CA009 (block), CA003 (MFA prompt) | Both target Register security information, which covers these registrations. Use a trusted location or `MSP-CA-Exclude-RegistrationLocation` |
 
 ## Triage order
@@ -70,7 +70,7 @@ The retired `MSP-CA-Exclude-LocationPolicies` group must not be reused. CA009 us
 
 ## Device compliance deadlock
 
-The baseline already excludes Microsoft Intune and Microsoft Intune Enrollment resources from CA102 and CA302–CA306. If enrollment still fails, inspect the sign-in audience and resource. Add an application exclusion only when Microsoft documents that enrollment dependency and record it as a baseline change—not as an arbitrary tenant exception.
+The baseline already excludes Microsoft Intune and Microsoft Intune Enrollment resources from CA102, CA111 and CA302–CA306. If enrollment still fails, inspect the sign-in audience and resource. Add an application exclusion only when Microsoft documents that enrollment dependency and record it as a baseline change—not as an arbitrary tenant exception.
 
 ## Teams Rooms and Teams Android devices
 
