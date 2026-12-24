@@ -21,6 +21,16 @@ $extensionPath = Join-Path $RepositoryRoot 'Config\PolicyExtensions.psd1'
 $errors = [System.Collections.Generic.List[string]]::new()
 $policies = @()
 
+# If a later check throws (for example because a policy file is missing), still report
+# every error collected so far instead of only the exception.
+trap {
+    foreach ($message in $errors) {
+        [Console]::Error.WriteLine("FAIL: $message")
+    }
+    [Console]::Error.WriteLine("FAIL: Validation stopped early at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)")
+    exit 1
+}
+
 foreach ($file in Get-ChildItem -LiteralPath $policyRoot -Filter '*.json') {
     try {
         $policy = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 50
@@ -712,7 +722,11 @@ else {
 }
 
 if ($errors.Count -gt 0) {
-    $errors | ForEach-Object { Write-Error $_ }
+    # Not Write-Error: under $ErrorActionPreference = 'Stop' it terminates on the first message.
+    foreach ($message in $errors) {
+        [Console]::Error.WriteLine("FAIL: $message")
+    }
+    [Console]::Error.WriteLine("$($errors.Count) validation error(s).")
     exit 1
 }
 
