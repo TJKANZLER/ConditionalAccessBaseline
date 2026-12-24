@@ -1,9 +1,15 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot)
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Resolve to an absolute path: the repository-layout check below compares these paths with the
+# absolute paths returned by Get-ChildItem, so a relative root would report false failures.
+$RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).ProviderPath
+
 $policyRoot = Join-Path $RepositoryRoot 'Config\ConditionalAccess'
 $groupRoot = Join-Path $RepositoryRoot 'Config\Groups'
 $namedLocationPath = Join-Path $RepositoryRoot 'Config\NamedLocations\SHOOTHILL-CA-ALLOWED COUNTRIES-Operator-Defined.json'

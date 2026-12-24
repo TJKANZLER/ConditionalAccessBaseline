@@ -76,7 +76,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for the rollout runbook, [TEST-PLAN.md](TEST-
 
 ## Validate or regenerate
 
-PowerShell 7 is recommended:
+PowerShell 7 or later is required; both scripts declare `#Requires -Version 7.0`. Run them from any directory; `-RepositoryRoot` accepts a relative or absolute path:
 
 ```powershell
 ./tools/New-CippCaBlueprint.ps1

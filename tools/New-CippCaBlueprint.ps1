@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
@@ -5,6 +6,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Resolve to an absolute path: the .NET file APIs used below resolve relative paths against the
+# process working directory, which is not always PowerShell's current location.
+$RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).ProviderPath
 
 $configRoot = Join-Path $RepositoryRoot 'Config'
 $policyRoot = Join-Path $configRoot 'ConditionalAccess'
