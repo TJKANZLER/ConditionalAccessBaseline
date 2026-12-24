@@ -27,4 +27,13 @@ jobs:
 
       - name: Confirm generated files are current
         shell: pwsh
-        run: git diff --exit-code
+        # git diff alone ignores untracked files, so a newly generated but uncommitted
+        # template would pass. git status reports modified, deleted and untracked files.
+        run: |
+          $changes = @(git status --porcelain --untracked-files=all)
+          if ($changes.Count -gt 0) {
+            Write-Host 'Regenerating changed, removed or added files. Run tools/New-CippCaBlueprint.ps1 and commit the result:'
+            $changes | ForEach-Object { Write-Host $_ }
+            git --no-pager diff
+            exit 1
+          }
