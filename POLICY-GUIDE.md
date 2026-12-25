@@ -56,7 +56,7 @@ CA500 blocks high-risk tenant-owned service principals. CA501 blocks them outsid
 
 Both cover only single-tenant service principals registered in the tenant. Microsoft and third-party multitenant apps and managed identities are outside them.
 
-Neither policy has an exception group, because Conditional Access does not enforce a group assignment for a service principal. The only exemption is the policy's own list of excluded service principals in the tenant, and a Standards run puts the template's empty list back. For a tenant that needs an exemption, keep Package 04 out of its Standards template: deploy CA500 and CA501 once with **Deploy Template**, then add the excluded service principal to the policy in the tenant and record it.
+Neither policy has an exception group, because Conditional Access does not enforce a group assignment for a service principal. The only exemption is the policy's own list of excluded service principals in the tenant, and a baseline run with automatic fixing on puts the template's empty list back. For a tenant that needs an exemption, keep Package 04 out of its baseline: deploy CA500 and CA501 once with **Deploy Template**, then add the excluded service principal to the policy in the tenant and record it.
 
 ## 05 — Defender and Purview Advanced
 
@@ -115,4 +115,5 @@ Every exception needs an owner, approver, affected policy, reason, expiry, remed
 - [Conditional Access session controls](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-session)
 - [Protected actions in Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/protected-actions-overview)
 - [CIPP named locations](https://docs.cipp.app/user-documentation/tenant/conditional/list-named-locations/add)
+- [CIPP Baselines](https://docs.cipp.app/user-documentation/tenant/baselines/templates)
 - [CIPP Standards and drift management](https://docs.cipp.app/user-documentation/tenant/standards)

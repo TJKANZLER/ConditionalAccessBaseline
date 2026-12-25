@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.11.3 — 2026-12-25
+
+Documentation only: the deployment steps now use CIPP **Baselines**. No policy, group or package changed, so CIPP has nothing to re-import.
+
+- CIPP 11.6 hides the classic Standards pages once Baselines is switched on, so the Standards template the guide told you to build could no longer be reached. Section 3 of `DEPLOYMENT.md` now builds a baseline with **Conditional Access Template Package** and runs it with **Run Baseline Now**.
+- In a baseline, deploying a policy counts as a fix. The steps turn on **Automatically fix this when the setting drifts**; without it a run only reports the policies as missing.
+- The state field defaults to **Report only** in a baseline. The steps change it to **Do not change state**, for the same reason as before.
+- Written from CIPP's Baselines screens, documentation and source. Not yet run against a tenant.
+
 ## 3.11.2 — 2026-12-24
 
 Documentation only: four gaps from the review that were still open. No policy, group or package changed.

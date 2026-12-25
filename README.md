@@ -22,12 +22,12 @@ This is the short version. [DEPLOYMENT.md](DEPLOYMENT.md) has every step.
 1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/ConditionalAccessBaseline` under **Community Repository**, and select **Submit**. CIPP imports the 39 policy templates and 23 group templates and re-imports them every seven days.
 2. **Tag the packages.** On the **CA Templates** page, select the policies of one package, choose **Add to package**, and enter the package name exactly as above. This is done once: the tags are kept when the templates update.
 3. **Prepare the tenant.** It needs two emergency-access accounts and the two country named locations that Package 01 looks up by name.
-4. **Deploy in Report-only.** In a Standards template for the tenant, add **Conditional Access Template**, choose the package under **Or select a package of CA Templates**, set the state to **Do not change state**, and turn on **Create groups if they do not exist**. Save it, then select **Run Template Now**.
+4. **Deploy in Report-only.** In **Baselines**, add a baseline for the tenant with **Disable Scheduled Runs** on. Add **Conditional Access Template Package**, choose the package, set the state to **Do not change state**, and turn on **Create groups if they do not exist** and **Automatically fix this when the setting drifts**. Save it, then choose **Run Baseline Now** and pick the tenant.
 5. **Enforce later.** Review the report-only sign-in results, run [TEST-PLAN.md](TEST-PLAN.md), then switch policies on one package at a time with **Enable Policy** on the tenant's **CA Policies** page.
 
 Two rules:
 
-- Never choose **Set to report only** in a Standards template for a tenant that has policies switched on. Every run would switch them back to Report-only.
+- Never leave the state on **Report only** in a baseline for a tenant that has policies switched on. Every run would switch them back to Report-only. Choose **Do not change state**.
 - Do not edit a deployed policy in the tenant. The next run puts it back the way the template describes it. Tenant differences belong in the `MSP-CA-*` exception groups.
 
 ## What is in the repository

@@ -2,6 +2,8 @@
 
 These steps use the menu and button names in CIPP 11.6. Every policy template is Report-only, so nothing is enforced in a tenant until a policy is switched on there.
 
+> Section 3 deploys through **Baselines**, which replaced the classic Standards pages in CIPP 11.6. With Baselines switched on, CIPP hides the Standards pages. Section 3 was written on 25 December 2026 from CIPP's Baselines screens, documentation and source. It has not yet been run against a tenant. If a screen differs from what is described, follow the screen and correct this guide.
+
 ## 1. Set up CIPP (once)
 
 1. **Register the repository.** Open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/ConditionalAccessBaseline`.
@@ -52,24 +54,28 @@ Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired becau
 
 ## 3. Deploy a package in Report-only
 
-Use a Standards template, so the same set deploys the same way to the next tenant.
+Use a baseline, so the same set deploys the same way to the next tenant. In a baseline, deploying a policy counts as a fix: with automatic fixing off, a run only reports the policies as missing.
 
-1. On the Standards **Templates** page, select **Add Template** and name it. Under **Included Tenants**, pick the one tenant. Turn on **Do not run on schedule**.
-2. Select **Add Standard to Template** and add **Conditional Access Template**.
-3. Under **Or select a package of CA Templates**, choose the package. To deploy only some policies from a package, add the standard once for each policy and pick it under **Select Conditional Access Template** instead.
-4. Set **What state should we deploy this template in?** to **Do not change state**. The templates are Report-only, so new policies are created Report-only, and a policy that has since been switched on in the tenant stays on. **Set to report only** switches every policy in the package back to Report-only each time the template runs.
+1. Open **Baselines**, select **Add Baseline** and name it after the package. Under **Assigned Tenants**, pick the one tenant. Turn on **Disable Scheduled Runs**.
+2. Select **Add Standards** and add **Conditional Access Template Package**.
+3. Under **Select a package of Conditional Access Templates**, choose the package. To deploy only some policies from a package, add **Conditional Access Template** once for each policy instead and pick it under **Select Conditional Access Template**.
+4. Change **What state should we deploy these templates in?** from **Report only** to **Do not change state**. The templates are Report-only, so new policies are created Report-only, and a policy that has since been switched on in the tenant stays on. **Report only** switches every policy in the package back to Report-only each time the baseline fixes it.
 5. Turn on **Create groups if they do not exist**. CIPP creates the `MSP-CA-*` groups from the imported group templates. They start empty.
 6. Leave **Disable Security Defaults when deploying policy** off. Report-only policies enforce nothing, so the tenant still needs Security Defaults until Package 01 is enforced.
-7. Set the standard's action to **Remediate**, save the standard, and select **Save Template**.
-8. Select **Run Template Now** and pick the tenant.
-9. On the tenant's **CA Policies** page, confirm every expected policy exists and is Report-only, and that the tenant's own policies are unchanged.
-10. Run the template a second time and confirm nothing changes.
+7. Leave **Only create missing named locations (never change existing ones)** off. Section 6 relies on CIPP keeping the two country locations in line with the template.
+8. Turn on **Automatically fix this when the setting drifts** on the standard. Leave **Alert on new deviation** off for the first run, or each missing policy can raise an alert.
+9. Select **Save Baseline** and then **Confirm**. Saving runs nothing.
+10. On the baseline's row, choose **Run Baseline Now**, pick the tenant under **Select Tenant**, and select **Confirm**.
+11. On the tenant's **CA Policies** page, confirm every expected policy exists and is Report-only, and that the tenant's own policies are unchanged. The **Alignment** tab in **Baselines** shows the result for each policy.
+12. Run the baseline a second time and confirm nothing changes.
 
-To deploy a few policies once without a Standards template, select them on the **CA Templates** page and choose **Deploy Template**. In the drawer, pick the tenant, choose **Replace by display name**, set **Policy State** to report only, turn on **Create groups if they do not exist**, and leave **Overwrite Existing Policy** off. Do not choose **Remove all exclusions, apply to all users**; that removes the emergency-access exclusion.
+For the next tenant, add it under **Assigned Tenants** and run the baseline for that tenant only. **All Tenants in Template** in the run dialog applies the package again to every tenant on the baseline.
 
-A Standards template re-applies each policy from its template on every run, so a condition or exclusion edited directly in the tenant is put back. Keep tenant differences in the exception groups, not in the policy.
+To deploy a few policies once without a baseline, select them on the **CA Templates** page and choose **Deploy Template**. In the drawer, pick the tenant, choose **Replace by display name**, set **Policy State** to report only, turn on **Create groups if they do not exist**, and leave **Overwrite Existing Policy** off. Do not choose **Remove all exclusions, apply to all users**; that removes the emergency-access exclusion.
 
-After the first run on a tenant, search CIPP's **Logbook** for `apps that are not in this tenant`. A hit names a policy that was deployed without one of its excluded or targeted apps. Create the missing service principal (see the list above) and run the template again.
+With automatic fixing on, a run puts each policy back to its template, so a condition or exclusion edited directly in the tenant is undone. Keep tenant differences in the exception groups, not in the policy.
+
+After the first run on a tenant, search CIPP's **Logbook** for `apps that are not in this tenant`. A hit names a policy that was deployed without one of its excluded or targeted apps. Create the missing service principal (see the list above) and run the baseline again.
 
 If CIPP reports `Empty Payload. JSON content expected`, stop and do not retry. The standard has resolved a package label instead of real templates: pick the policies one at a time as in step 3, and check that CIPP's frontend and API are on the same version.
 
@@ -97,7 +103,7 @@ The templates keep those platforms in scope, so treat the prompts as a known sid
 
 Switch a policy on with **Enable Policy** on the tenant's **CA Policies** page. **Set policy to report only** puts it back.
 
-- Check the tenant's Standards template first. Its state must be **Do not change state**, or its next run switches the policy back.
+- Check the baseline first. Its state must be **Do not change state**, or its next run switches the policy back.
 - Turn Security Defaults off in the same change that enforces the first Package 01 policy. Microsoft does not allow an enabled Conditional Access policy while Security Defaults is on.
 - Emergency-access accounts must be in `MSP-CA-Exclude-All-EmergencyAccess` and tested before anything is enforced.
 
@@ -166,12 +172,12 @@ CA011 and CA013 are part of `SHOOTHILL-CA-01-Core-Identity-and-External-Access-P
 2. Populate every country where the tenant permits ordinary-user sign-in.
    Also create a country-based named location with the exact display name `SHOOTHILL-CA-Travel-Countries-Operator-Defined` holding only the home country; CA013 needs it before Core can deploy.
 3. Inventory cloud VPN, secure web gateway, proxy, mobile carrier, and disaster-recovery egress. Entra evaluates the public egress IP's country, not physical user presence.
-4. Leave **Include unknown countries/regions** off on both locations. The templates carry that setting, and CIPP writes it back to the location on every Standards run, so turning it on in the tenant does not last. A sign-in whose country Microsoft cannot determine is therefore outside the allowed set, and is blocked once CA011 is enforced. Handle a legitimate case through `MSP-CA-Exclude-CountryRestriction`.
+4. Leave **Include unknown countries/regions** off on both locations. The templates carry that setting, and CIPP writes it back to the location whenever the baseline fixes the policy, so turning it on in the tenant does not last. A sign-in whose country Microsoft cannot determine is therefore outside the allowed set, and is blocked once CA011 is enforced. Handle a legitimate case through `MSP-CA-Exclude-CountryRestriction`.
 5. Record ownership, review cadence, travel handling, emergency recovery, and the approval path for `MSP-CA-Exclude-CountryRestriction`.
 6. Run the country-restriction test section in `TEST-PLAN.md` while CA011 and CA013 remain Report-only.
 7. Promote only after permitted, denied, travelling-user, proxy/VPN, and exception cases all match the approved model.
 
-CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list. A Standards run does update the location's other two settings from the template: unknown countries/regions (not included) and the lookup method (client IP address). This is read from the CIPP 11.6 source (`New-CIPPCAPolicy.ps1`), not tested against a tenant.
+CA011 carries a stable placeholder ID plus a CIPP `ALLOWED COUNTRIES` companion containing only the type, display name, lookup method, and unknown-region behavior. CIPP resolves it to the pre-existing tenant location. The repository deliberately omits `countriesAndRegions`, so it does not create or overwrite the tenant's approved country list. A baseline run does update the location's other two settings from the template: unknown countries/regions (not included) and the lookup method (client IP address). This is read from the CIPP 11.6 source (`New-CIPPCAPolicy.ps1`), not tested against a tenant.
 
 ## 7. Additional MAM-protected resources
 
