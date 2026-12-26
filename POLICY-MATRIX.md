@@ -55,6 +55,10 @@ All 39 policies start Report-only in six standard rollout packages.
 | CA600 | Block MFA-exempt user accounts outside trusted locations | Complete service-account inventory |
 | CA601 | Block resource accounts outside trusted locations | Teams Rooms/device-account inventory on trusted egress |
 
+## Numbering
+
+The first digit is the area: 0 everyone, 1 administrators and high-value users, 2 guests, 3 devices and apps, 4 risk, 5 workload identities, 6 service and resource accounts. Gaps are deliberate. CA008 (block everything outside trusted locations) and CA308 (Apple token protection, preview) were retired. Policies are not renumbered to close a gap, because a tenant's deployed policies are matched by name.
+
 ## Deliberate exclusions
 
 Strict-location CAE, Apple token protection, browser token protection outside Microsoft's supported preview scenarios, and Agent ID controls remain excluded while preview. The hybrid-join and mobile alternatives were replaced by one declared production model. Sensitive-action authentication context was removed because it is inert until tenant-specific PIM/application wiring exists.

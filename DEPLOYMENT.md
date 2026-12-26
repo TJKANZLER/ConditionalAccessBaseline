@@ -27,6 +27,8 @@ Things to know:
 - Templates imported by the Template Library cannot be edited in CIPP. Change the generator in this repository, or use **Clone Template** for a one-off variation.
 - To import once without the weekly update, open the source in **Tools → Catalog**, tick the templates, and select **Import Selected**. Import the 23 group templates as well as the policies. Use one method or the other, not both.
 
+CIPP adds and updates templates from this repository but never removes one that has been retired here, so an older CIPP can hold more than the 39 policies and 23 groups. Under **Conditional Access** templates, any `MSP-CA` policy that is not in [POLICY-MATRIX.md](POLICY-MATRIX.md) is a leftover: do not deploy it, and delete it from the template list. Four leftovers share a number with a current policy (CA103, CA304, CA305 and CA309), so compare the full name. Deleting a template changes no tenant, but check first that no baseline uses it.
+
 Older imports can contain `MSP-CA-Exclude-LocationPolicies`. It is retired because one membership bypassed unrelated controls. Move approved memberships, with fresh review, into either `MSP-CA-Exclude-RegistrationLocation` or `MSP-CA-Exclude-AdminLocation`; never carry the old group forward automatically.
 
 ## 2. Check the tenant first

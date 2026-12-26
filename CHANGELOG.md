@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.11.4 — 2026-12-26
+
+Documentation only. No policy, group or package changed, so CIPP has nothing to re-import.
+
+- `POLICY-MATRIX.md` explains the numbering and why CA008 and CA308 are missing.
+- `DEPLOYMENT.md` says that CIPP keeps retired templates after they leave this repository, how to recognise them, and that four share a number with a current policy.
+
 ## 3.11.3 — 2026-12-25
 
 Documentation only: the deployment steps now use CIPP **Baselines**. No policy, group or package changed, so CIPP has nothing to re-import.
